@@ -274,7 +274,7 @@ const Settings = () => {
                         {/* Open Source Link */}
                         <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/5 text-center">
                             <a
-                                href="https://github.com/Ethantao/CryptoTick_Extension"
+                                href="https://github.com/realYanming/CryptoTick_Extension"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-2 text-xs text-zinc-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"

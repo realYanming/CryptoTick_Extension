@@ -37,4 +37,4 @@ This extension does **not** execute any remote code. All logic is contained with
 ## 5. Contact Us
 
 If you have any questions about this Privacy Policy, please contact us via our GitHub repository:
-[https://github.com/Ethantao/CryptoTick_Extension](https://github.com/Ethantao/CryptoTick_Extension)
+[https://github.com/realYanming/CryptoTick_Extension](https://github.com/realYanming/CryptoTick_Extension)

@@ -32,7 +32,7 @@ Designed for traders and hodlers who need to stay updated without constantly swi
 
 ### Manual Installation (Developer Mode)
 
-1. Download the latest [Release](https://github.com/Ethantao/CryptoTick_Extension/releases).
+1. Download the latest [Release](https://github.com/realYanming/CryptoTick_Extension/releases).
 2. Unzip the file.
 3. Open Chrome and navigate to `chrome://extensions/`.
 4. Enable **Developer mode** (top right toggle).
