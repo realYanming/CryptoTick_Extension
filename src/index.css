@@ -1,8 +1,138 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Force dark background default, but allow override */
+:root {
+  color-scheme: light;
+  --ct-canvas: #f6f7f9;
+  --ct-surface: #ffffff;
+  --ct-surface-2: #eceff3;
+  --ct-border: #dde2ea;
+  --ct-border-strong: #c5cdd9;
+  --ct-text: #0f1419;
+  --ct-text-secondary: #525c6b;
+  --ct-text-muted: #7d8796;
+  --ct-accent: #18181b;
+  --ct-accent-fg: #ffffff;
+  --ct-focus: #2563eb;
+  --ct-green: #059669;
+  --ct-green-bg: rgba(5, 150, 105, 0.12);
+  --ct-red: #dc2626;
+  --ct-red-bg: rgba(220, 38, 38, 0.12);
+  --ct-amber: #b45309;
+  --ct-amber-bg: rgba(180, 83, 9, 0.12);
+  --ct-scrollbar-thumb: #b4bdc9;
+  --ct-scrollbar-track: #edf0f4;
+  accent-color: var(--ct-focus);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --ct-canvas: #0b0d10;
+  --ct-surface: #12151a;
+  --ct-surface-2: #191d24;
+  --ct-border: #242933;
+  --ct-border-strong: #353d4b;
+  --ct-text: #f2f4f8;
+  --ct-text-secondary: #929cab;
+  --ct-text-muted: #667080;
+  --ct-accent: #f2f4f8;
+  --ct-accent-fg: #0b0d10;
+  --ct-focus: #3b82f6;
+  --ct-green: #10b981;
+  --ct-green-bg: rgba(16, 185, 129, 0.15);
+  --ct-red: #ef4444;
+  --ct-red-bg: rgba(239, 68, 68, 0.15);
+  --ct-amber: #f59e0b;
+  --ct-amber-bg: rgba(245, 158, 11, 0.15);
+  --ct-scrollbar-thumb: #3b4454;
+  --ct-scrollbar-track: #12151a;
+  accent-color: var(--ct-focus);
+}
+
+html,
 body {
-    @apply bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50;
-    margin: 0;
+  margin: 0;
+  padding: 0;
+  background-color: var(--ct-canvas);
+  color: var(--ct-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ct-mono {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ct-scrollbar-thumb) var(--ct-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .ct-scroll {
+    scrollbar-width: auto;
+  }
+  .ct-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .ct-scroll::-webkit-scrollbar-thumb {
+    background: var(--ct-scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .ct-scroll::-webkit-scrollbar-track {
+    background: var(--ct-scrollbar-track);
+  }
+}
+
+/* Native <dialog> backdrop for coin search & quick modals */
+dialog.ct-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+  color: var(--ct-text);
+}
+
+dialog.ct-dialog::backdrop {
+  background-color: rgba(8, 10, 14, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+/* 300ms subtle price-tick flash feedback */
+@keyframes ct-tick-flash-green {
+  0% {
+    background-color: var(--ct-green-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes ct-tick-flash-red {
+  0% {
+    background-color: var(--ct-red-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ct-flash-green {
+    animation: ct-tick-flash-green 300ms ease-out;
+  }
+  .ct-flash-red {
+    animation: ct-tick-flash-red 300ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-flash-green,
+  .ct-flash-red {
+    animation: none;
+  }
 }

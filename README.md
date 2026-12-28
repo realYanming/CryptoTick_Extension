@@ -1,83 +1,82 @@
-# CryptoTick & Alert - Real-time Price Monitor 🚀
+# CryptoTick & Alert V2 — Precision Micro Crypto Terminal
 
 **English** | [中文](./README_ZH.md)
 
 ![CryptoTick Banner](public/store_banner.png)
 
-**Real-time crypto prices on your extension icon, smart volatility alerts, and professional candlestick charts.**
-Designed for traders and hodlers who need to stay updated without constantly switching tabs.
+**Real-time crypto prices on your browser toolbar badge, Chrome Side Panel terminal, dual-track alerts, perpetual futures funding radar, and Boss Key stealth mode.**
+Designed as a high-contrast, low-noise financial instrument for traders who monitor markets without switching tabs.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-blue)](https://chromewebstore.google.com/detail/cryptotick-alert/hbbecbhfmhhmhimaaamgljmhokaihkpo)
 
 ---
 
-## ✨ Features
+## What's New in V2
 
-* **📈 Real-time Badge Price**: View live prices (BTC, ETH, SOL, DOGE) directly on your browser toolbar icon. Green for up, red for down.
-* **🔔 Smart Volatility Alerts**: Set custom thresholds (e.g., "Alert me if BTC moves 2% in 1 minute").
-* **🔊 Distinct Audio Cues**: Hear the difference between a **Pump** (Sharp Rise) and a **Dump** (Deep Fall) instantly.
-* **📊 Interactive K-Line Chart**: Built-in professional candlestick chart with multiple timeframes (1m, 5m, 15m, 1h, 4h, 1d).
-* **🔄 Dual Exchange Support**: Toggle between **Binance** and **OKX** data sources seamlessly.
-* **📌 Pin Mode**: Detach the popup into a minimalist "Always on Top" window for dedicated monitoring.
-* **🛡️ Privacy First**: No tracking, no analytics. Connects directly to public exchange APIs.
+### Three-Form Terminal (Popup · Side Panel · Pin Window)
+- **Toolbar Popup**: Fast 384px precision terminal with oversized tabular-nums price and 300ms tick flash feedback.
+- **Chrome Side Panel**: Persistent dockable side panel (`chrome.sidePanel`) that stays open alongside any webpage and adapts smoothly to narrow or wide panel widths.
+- **Pin Floating Window**: Detachable standalone panel window for dedicated screen placement.
+
+### All-Symbol Search & Custom Watchlist
+- Cached live spot USDT symbol lists from **Binance** and **OKX** with fast `/` quick search.
+- Custom watchlist strip below the chart showing live price, 24h change, and 24-hour mini sparkline — click to switch chart instantly or pin any symbol to the browser toolbar Badge.
+
+### Clean Candlestick Chart & Dual-Track Alerts
+- Distraction-free Lightweight Charts candlestick canvas with single-line top-left OHLC crosshair readout and live candle ticking.
+- **Short-Term Volatility Alerts**: Rolling-window % alerts (`±1%` / `±2%` / `±5%` quick presets) with distinct rise/fall audio cues.
+- **Target Price Breakthrough Alerts**: Trigger once when price crosses above or below your target price, rendered directly as **dashed reference lines** on the chart.
+- **Perpetual Funding Rate Extreme Alerts**: Optional alert when perpetual funding rate exceeds your absolute threshold.
+
+### Futures Sentiment & Cross-Exchange Spread Radar
+- Collapsible capsule bar displaying **Perpetual Funding Rate** + live next settlement countdown (gracefully hidden for spot-only assets).
+- Live **Binance vs OKX Spot Spread** percentage and side-by-side prices.
+
+### Boss Key / Stealth Mode (`H`)
+- One click or press `H` to immediately clear the toolbar price badge, silence alert audio (and optionally desktop notifications), and mask the terminal into a minimal neutral status panel or blurred view. Press `H` again to resume instantly.
+
+### Keyboard-First Shortcuts
+- `/` — Open Quick Symbol Search
+- `1`–`6` — Switch chart timeframe (`1m`, `5m`, `15m`, `1h`, `4h`, `1d`)
+- `M` — Toggle alert audio mute
+- `H` — Toggle Boss Key / Stealth Mode
 
 ---
 
-## 🛠️ Installation
+## Installation
 
 ### From Chrome Web Store
-
 [Download from Chrome Web Store](https://chromewebstore.google.com/detail/cryptotick-alert/hbbecbhfmhhmhimaaamgljmhokaihkpo)
 
-### Manual Installation (Developer Mode)
-
-1. Download the latest [Release](https://github.com/realYanming/CryptoTick_Extension/releases).
-2. Unzip the file.
-3. Open Chrome and navigate to `chrome://extensions/`.
-4. Enable **Developer mode** (top right toggle).
-5. Click **Load unpacked**.
-6. Select the unzipped folder.
+### Local / Developer Mode
+1. Clone or download this repository.
+2. Run `npm install && npm run build`.
+3. Open Chrome and go to `chrome://extensions/`.
+4. Enable **Developer mode** (top right).
+5. Click **Load unpacked** and select the generated `dist/` folder.
 
 ---
 
-## ⚙️ Configuration
+## Affiliate Disclosure (Chrome Web Store Compliance)
 
-Click the **Settings** icon in the popup to customize:
+CryptoTick & Alert is free and open-source. The extension includes optional **exchange affiliate referral links** (for example, the `Trade on Binance ↗` / `Trade on OKX ↗` button and the Exchange Perks card in Settings).
 
-* **Target Asset**: Choose from BTC, ETH, SOL, DOGE, PAXG (Gold), etc.
-* **Data Source**: Binance or OKX.
-* **Alert Thresholds**: Set volatility percentage and time window.
-* **Theme**: Light / Dark mode (or follow system).
-* **Color Theme**: Switch between Global Standard (Green Up/Red Down) and East Asian Standard (Red Up/Green Down).
+- **User-Click Only**: Referral links open **only when you explicitly click** them. CryptoTick never injects cookies in the background, never intercepts or rewrites browser URLs, and never redirects your tabs.
+- **No Extra Cost**: Registering through these links helps support ongoing free maintenance of this open-source extension at no additional cost to you.
 
 ---
 
-## 🔒 Privacy Policy
+## Privacy Policy
 
-We prioritize your privacy.
+- **No Personal Data Collection**: No analytics, no tracking pixels, no user accounts.
+- **Local Storage Only**: Settings, watchlist, alerts, and symbol cache remain locally in `chrome.storage.local`.
+- **Direct Exchange API Connections**: Connects directly from your browser to public Binance and OKX endpoints with no intermediary server.
 
-* **No Data Collection**: We do not collect or store any personal user data.
-* **Local Storage**: Settings are stored locally on your device (`chrome.storage`).
-* **Direct Connection**: The extension connects directly to Binance/OKX public APIs. No middleman servers.
-
-See full [Privacy Policy](PRIVACY.md).
+See the full [Privacy Policy](PRIVACY.md).
 
 ---
 
-## 🤝 Contributing
+## License
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-**Enjoying CryptoTick?** Give us a ⭐ on GitHub!
+Distributed under the MIT License. See `LICENSE` for details.
