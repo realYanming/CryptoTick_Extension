@@ -1,40 +1,49 @@
 # Privacy Policy for CryptoTick & Alert
 
-**Last Updated: January 29, 2026**
+**Last Updated: December 29, 2026**
 
-This Privacy Policy describes how CryptoTick & Alert ("we", "us", or "our") collects, uses, and discloses information, and what choices you have with respect to the information.
+This Privacy Policy describes how CryptoTick & Alert ("we", "us", or "our") handles information when you use the extension.
 
 ## 1. Information Collection and Use
 
 **We do NOT collect, store, or transmit any personal data.**
 
-* **No Analytics**: We do not use Google Analytics or any third-party tracking software.
-* **No User Accounts**: The extension functions entirely without user registration or login.
-* **Local Storage**: User preferences (such as selected asset, exchange source, and alert thresholds) are stored locally on your device using `chrome.storage.local`. This data never leaves your browser.
+* **No Analytics or Tracking**: We do not use Google Analytics, telemetry SDKs, or third-party trackers.
+* **No User Accounts**: The extension operates without registration, sign-in, or personal credentials.
+* **Local Storage Only**: User preferences (selected assets, watchlist, alert thresholds, target price alerts, stealth mode preferences, and cached public spot symbol lists) are stored locally in `chrome.storage.local` on your device and never leave your browser.
 
 ## 2. Permissions
 
-We request the minimum permissions necessary for the extension to function:
+We request only the minimum Chrome Extension Manifest V3 permissions required for core features:
 
-* **`storage`**: Used solely to save your local settings (e.g., whether you want to track BTC or ETH).
-* **`alarms`**: Used as a fallback timer to fetch price updates if the WebSocket connection is interrupted.
-* **`notifications`**: Used to display system notifications when a price volatility alert is triggered based on your custom thresholds.
-* **`offscreen`**: Used strictly to play audio alert sounds ("Pump" or "Dump" effects) in the background.
+* **`storage`**: Saves your local preferences, watchlist, price alerts, and cached public trading pair list.
+* **`alarms`**: Runs lightweight periodic fallback checks when WebSocket connections pause, monitors non-active target price alerts, and checks optional perpetual funding rate alert thresholds.
+* **`notifications`**: Displays desktop notifications when your configured volatility, target price, or funding rate alerts trigger.
+* **`offscreen`**: Plays local synthesized audio alert cues ("Rise" / "Fall") in the background when enabled.
+* **`sidePanel`**: Enables the optional persistent Chrome Side Panel terminal view alongside your browser tabs.
+* **Host Permissions (`api.binance.com`, `fapi.binance.com`, `www.okx.com`)**: Strictly scoped to public market data endpoints of Binance and OKX. We never request `<all_urls>` or read any webpage content.
 
-## 3. Data Transmission
+## 3. Direct Market Data Connections
 
-The extension connects directly to the public APIs of the following cryptocurrency exchanges to fetch real-time price data:
+The extension connects directly from your browser to public cryptocurrency exchange APIs:
 
-* **Binance**: `wss://stream.binance.com:9443` and `https://api.binance.com`
-* **OKX**: `wss://ws.okx.com:8443` and `https://www.okx.com`
+* **Binance Spot & USD-M Futures**: `wss://stream.binance.com:9443`, `https://api.binance.com`, `https://fapi.binance.com`
+* **OKX Spot & Perpetual Swap**: `wss://ws.okx.com:8443`, `https://www.okx.com`
 
-These connections are made directly from your browser to the exchange. Your IP address may be visible to these exchanges as part of the standard HTTP/WebSocket connection process, but we do not intercept or route this traffic through any intermediate servers.
+No proxy or intermediary server is used.
 
-## 4. Remote Code
+## 4. Affiliate Links Disclosure
 
-This extension does **not** execute any remote code. All logic is contained within the extension package installed on your browser.
+CryptoTick & Alert includes optional exchange affiliate referral links for Binance, OKX, and Bybit (such as the footer shortcut in the terminal and the Exchange Perks card in Settings) to help support ongoing free maintenance of this open-source extension at no extra cost to users.
 
-## 5. Contact Us
+* **Explicit User Action Only**: Affiliate links are opened strictly when you actively click them.
+* **No Background Modification**: The extension never injects affiliate cookies, never intercepts network requests, and never modifies or redirects URLs on websites you visit.
 
-If you have any questions about this Privacy Policy, please contact us via our GitHub repository:
+## 5. Remote Code
+
+This extension does **not** execute any remote code. All JavaScript and assets are bundled inside the installed extension package.
+
+## 6. Contact Us
+
+If you have any questions about this Privacy Policy, please contact us via GitHub:
 [https://github.com/realYanming/CryptoTick_Extension](https://github.com/realYanming/CryptoTick_Extension)
