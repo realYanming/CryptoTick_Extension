@@ -373,7 +373,8 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
 
   const handleSelectAsset = (symbol: string) => {
     const sym = symbol.toUpperCase();
-    void updateSettings({ asset: sym });
+    // Preserve badgeAsset explicitly so viewing another coin never alters the toolbar badge
+    void updateSettings({ asset: sym, badgeAsset });
   };
 
   const handleToggleWatchlist = (symbol: string) => {

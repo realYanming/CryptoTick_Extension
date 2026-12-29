@@ -1093,77 +1093,12 @@ const Settings: React.FC = () => {
         </section>
 
         {/* Section 4: Appearance & Market Direction Colors */}
-        <section className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5 space-y-4">
+        <section className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5 space-y-3">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ct-text-secondary)]">
             {t('appearance')}
           </h2>
 
-          {/* Toolbar Display Mode (Classic Badge vs Large Numeric Dia Canvas) */}
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-[var(--ct-text-secondary)]">
-              {t('toolbarDisplayMode')}
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                data-ct-toolbar-mode="badge"
-                aria-pressed={settings.toolbarDisplayMode === 'badge'}
-                onClick={() => patchSettings({ toolbarDisplayMode: 'badge' })}
-                className={`rounded-lg border p-3.5 text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
-                  settings.toolbarDisplayMode === 'badge'
-                    ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-2)]'
-                    : 'border-[var(--ct-border)] hover:border-[var(--ct-border-strong)]'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[var(--ct-text)]">
-                    {t('toolbarModeBadge')}
-                  </div>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="relative w-7 h-7 rounded-md bg-[var(--ct-surface)] border border-[var(--ct-border-strong)] flex items-center justify-center shrink-0"
-                >
-                  <span className="text-[9px] font-bold ct-mono text-[var(--ct-text-muted)]">
-                    CT
-                  </span>
-                  <span className="absolute -bottom-1 -right-1 px-1 py-px rounded text-[8px] leading-none font-bold ct-mono bg-[#059669] text-white">
-                    49k
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                data-ct-toolbar-mode="icon-canvas"
-                aria-pressed={settings.toolbarDisplayMode === 'icon-canvas'}
-                onClick={() => patchSettings({ toolbarDisplayMode: 'icon-canvas' })}
-                className={`rounded-lg border p-3.5 text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
-                  settings.toolbarDisplayMode === 'icon-canvas'
-                    ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-2)]'
-                    : 'border-[var(--ct-border)] hover:border-[var(--ct-border-strong)]'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[var(--ct-text)]">
-                    {t('toolbarModeCanvas')}
-                  </div>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="w-7 h-7 rounded-[6px] bg-[#15803d] text-white flex flex-col items-center justify-center leading-none shrink-0 border border-white/15"
-                >
-                  <span className="text-[7px] font-bold tracking-tight opacity-90">BTC</span>
-                  <span className="text-[10px] font-extrabold ct-mono mt-0.5">49k</span>
-                </div>
-              </button>
-            </div>
-            <p className="text-[11px] text-[var(--ct-text-muted)]">
-              {t('toolbarDisplayModeDesc')}
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-[var(--ct-border)] grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => patchSettings({ colorTheme: 'green-up' })}

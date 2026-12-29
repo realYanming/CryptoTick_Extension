@@ -3,7 +3,6 @@ export type ColorTheme = 'green-up' | 'red-up';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type Language = 'en' | 'zh';
 export type StealthStyle = 'neutral' | 'blur';
-export type ToolbarDisplayMode = 'badge' | 'icon-canvas';
 export type Timeframe = '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
 export type ViewMode = 'popup' | 'sidepanel' | 'pin';
 
@@ -40,7 +39,6 @@ export interface CryptoTickSettings {
   stealthSilenceNotifications: boolean;
   stealthStyle: StealthStyle;
   futuresRadarExpanded: boolean;
-  toolbarDisplayMode: ToolbarDisplayMode;
   colorTheme: ColorTheme;
   refreshInterval: number; // seconds
   language: Language;

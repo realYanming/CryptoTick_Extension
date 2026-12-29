@@ -4,15 +4,20 @@ import type { ExchangeId } from '../types/cryptotick';
 export class WebSocketManager {
   exchange: ExchangeId;
   asset: string;
-  onPriceUpdate: (price: number) => void;
+  onPriceUpdate: (price: number, symbol: string) => void;
   ws: WebSocket | null = null;
   reconnectAttempts = 0;
   isConnected = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private manuallyClosed = false;
+  private socketGeneration = 0;
 
-  constructor(exchange: ExchangeId, asset: string, onPriceUpdate: (price: number) => void) {
+  constructor(
+    exchange: ExchangeId,
+    asset: string,
+    onPriceUpdate: (price: number, symbol: string) => void,
+  ) {
     this.exchange = exchange;
     this.asset = asset.toUpperCase();
     this.onPriceUpdate = onPriceUpdate;
@@ -21,70 +26,85 @@ export class WebSocketManager {
   connect(): void {
     this.manuallyClosed = false;
     this.clearTimers();
+    this.closeSocketOnly();
 
-    if (this.ws) {
-      this.ws.onclose = null;
-      this.ws.close();
-      this.ws = null;
-    }
-
+    const gen = ++this.socketGeneration;
     const url = EXCHANGE_URLS[this.exchange]?.ws;
     if (!url) return;
 
+    let socket: WebSocket;
     try {
-      this.ws = new WebSocket(url);
+      socket = new WebSocket(url);
     } catch (err) {
       console.error(`[WS] Failed to create WebSocket (${this.exchange}):`, err);
-      this.scheduleReconnect();
+      this.scheduleReconnect(gen);
       return;
     }
 
-    this.ws.onopen = () => {
+    this.ws = socket;
+
+    socket.onopen = () => {
+      if (gen !== this.socketGeneration || this.manuallyClosed || this.ws !== socket) {
+        try {
+          socket.close();
+        } catch {
+          // ignore stale close error
+        }
+        return;
+      }
+
       this.isConnected = true;
       this.reconnectAttempts = 0;
-      this.subscribe();
+      this.subscribe(socket);
 
       // OKX expects periodic 'ping' frames to keep connection alive
       if (this.exchange === 'okx') {
         this.pingTimer = setInterval(() => {
-          if (this.ws?.readyState === WebSocket.OPEN) {
-            this.ws.send('ping');
+          if (gen !== this.socketGeneration || this.manuallyClosed || this.ws !== socket) {
+            this.clearTimers();
+            return;
+          }
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send('ping');
           }
         }, 20000);
       }
     };
 
-    this.ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (gen !== this.socketGeneration || this.manuallyClosed || this.ws !== socket) return;
       if (event.data === 'pong') return;
       try {
         const price = this.parseMessage(String(event.data));
         if (price !== null && Number.isFinite(price)) {
-          this.onPriceUpdate(price);
+          this.onPriceUpdate(price, this.asset);
         }
       } catch {
         // ignore malformed heartbeat/ack frames
       }
     };
 
-    this.ws.onclose = () => {
+    socket.onclose = () => {
+      if (gen !== this.socketGeneration || this.ws !== socket) return;
       this.isConnected = false;
       this.clearTimers();
       if (!this.manuallyClosed) {
-        this.scheduleReconnect();
+        this.scheduleReconnect(gen);
       }
     };
 
-    this.ws.onerror = () => {
+    socket.onerror = () => {
+      if (gen !== this.socketGeneration || this.ws !== socket) return;
       this.isConnected = false;
     };
   }
 
-  private subscribe(): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+  private subscribe(socket: WebSocket): void {
+    if (socket.readyState !== WebSocket.OPEN) return;
     const symbol = this.getFormatSymbol();
 
     if (this.exchange === 'binance') {
-      this.ws.send(
+      socket.send(
         JSON.stringify({
           method: 'SUBSCRIBE',
           params: [`${symbol.toLowerCase()}@trade`],
@@ -92,7 +112,7 @@ export class WebSocketManager {
         }),
       );
     } else if (this.exchange === 'okx') {
-      this.ws.send(
+      socket.send(
         JSON.stringify({
           op: 'subscribe',
           args: [{ channel: 'tickers', instId: symbol }],
@@ -110,25 +130,31 @@ export class WebSocketManager {
   private parseMessage(raw: string): number | null {
     const msg = JSON.parse(raw) as {
       e?: string;
+      s?: string;
       p?: string;
-      data?: Array<{ last?: string }>;
+      data?: Array<{ instId?: string; last?: string }>;
     };
 
+    const expectedSymbol = this.getFormatSymbol().toUpperCase();
+
     if (this.exchange === 'binance' && msg.e === 'trade' && msg.p) {
+      if (msg.s && msg.s.toUpperCase() !== expectedSymbol) return null;
       return parseFloat(msg.p);
     }
     if (this.exchange === 'okx' && msg.data?.[0]?.last) {
+      const instId = msg.data[0].instId;
+      if (instId && instId.toUpperCase() !== expectedSymbol) return null;
       return parseFloat(msg.data[0].last);
     }
     return null;
   }
 
-  private scheduleReconnect(): void {
+  private scheduleReconnect(gen: number): void {
     this.clearTimers();
     const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
     this.reconnectAttempts++;
     this.reconnectTimer = setTimeout(() => {
-      if (!this.manuallyClosed) {
+      if (!this.manuallyClosed && gen === this.socketGeneration) {
         this.connect();
       }
     }, delay);
@@ -145,16 +171,41 @@ export class WebSocketManager {
     }
   }
 
+  private closeSocketOnly(): void {
+    const socket = this.ws;
+    if (!socket) return;
+    this.ws = null;
+    socket.onopen = null;
+    socket.onclose = null;
+    socket.onmessage = null;
+    socket.onerror = null;
+
+    // Best-effort OKX unsubscribe before closing to avoid residual frames
+    if (this.exchange === 'okx' && socket.readyState === WebSocket.OPEN) {
+      try {
+        socket.send(
+          JSON.stringify({
+            op: 'unsubscribe',
+            args: [{ channel: 'tickers', instId: this.getFormatSymbol() }],
+          }),
+        );
+      } catch {
+        // ignore close race
+      }
+    }
+
+    try {
+      socket.close();
+    } catch {
+      // ignore already closed
+    }
+  }
+
   disconnect(): void {
     this.manuallyClosed = true;
     this.isConnected = false;
+    this.socketGeneration++;
     this.clearTimers();
-    if (this.ws) {
-      this.ws.onclose = null;
-      this.ws.onmessage = null;
-      this.ws.onerror = null;
-      this.ws.close();
-      this.ws = null;
-    }
+    this.closeSocketOnly();
   }
 }

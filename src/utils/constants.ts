@@ -47,7 +47,6 @@ export const DEFAULT_SETTINGS: CryptoTickSettings = {
   stealthSilenceNotifications: true,
   stealthStyle: 'neutral',
   futuresRadarExpanded: true,
-  toolbarDisplayMode: 'badge',
   colorTheme: 'green-up',
   refreshInterval: 10,
   language: detectDefaultLanguage(),
