@@ -2,6 +2,8 @@ import { formatBadgePrice, formatTerminalPrice } from '../utils/format';
 import { storage } from '../utils/storage';
 import type { CryptoTickSettings } from '../types/cryptotick';
 
+export { formatBadgePrice };
+
 export class BadgeManager {
   private lastPrice = 0;
   private initialized = false;

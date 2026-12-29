@@ -1,20 +1,56 @@
 import type { ColorTheme } from '../types/cryptotick';
 
+function roundToFixed(value: number, decimals: number): string {
+  const factor = 10 ** decimals;
+  return (Math.round((value + Number.EPSILON) * factor) / factor).toFixed(decimals);
+}
+
+/**
+ * Format any crypto price strictly within 4 characters for Chrome toolbar badge
+ * (`chrome.action.setBadgeText`), maximizing significant digits without clipping.
+ */
 export function formatBadgePrice(price: number | null | undefined): string {
-  if (price === null || price === undefined || Number.isNaN(price)) return '...';
-  if (price >= 1_000_000) {
-    return (price / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (price === null || price === undefined || !Number.isFinite(price)) return '...';
+  if (price <= 0) return '0';
+
+  let out: string;
+
+  if (price >= 1_000_000_000) {
+    const b = price / 1_000_000_000;
+    out = b >= 9.95 ? `${Math.round(b)}B` : `${roundToFixed(b, 1).replace(/\.0$/, '')}B`;
+  } else if (price >= 999_500) {
+    const m = price / 1_000_000;
+    out = m >= 9.95 ? `${Math.round(m)}M` : `${roundToFixed(m, 1).replace(/\.0$/, '')}M`;
+  } else if (price >= 9_999.5) {
+    // 10k..999k -> "49k", "105k" (3-4 chars, never "49.0k")
+    out = `${Math.round(price / 1_000)}k`;
+  } else if (price >= 1_000) {
+    // 1000..9999 -> "1575" (4 chars)
+    out = `${Math.round(price)}`;
+  } else if (price >= 99.95) {
+    // 100..999 -> "580" (3 chars; 999.6 -> "1000" 4 chars)
+    out = `${Math.round(price)}`;
+  } else if (price >= 9.995) {
+    // 10..99.9 -> "60.1" (4 chars)
+    out = roundToFixed(price, 1);
+  } else if (price >= 0.0995) {
+    // 0.10..9.99 -> "3.46", "0.48" (4 chars)
+    out = roundToFixed(price, 2);
+  } else if (price >= 0.00095) {
+    // 0.001..0.099 -> ".048", ".005" (4 chars, omits leading 0 to preserve extra digit)
+    out = roundToFixed(price, 3).slice(1);
+  } else if (price >= 1e-6) {
+    // Micro-dollar range (e.g. 0.00001234 -> "12u", 0.0000012 -> "1.2u")
+    const micro = price * 1e6;
+    out = micro >= 9.95 ? `${Math.round(micro)}u` : `${roundToFixed(micro, 1).replace(/\.0$/, '')}u`;
+  } else if (price >= 1e-9) {
+    const nano = price * 1e9;
+    out = nano >= 9.95 ? `${Math.round(nano)}n` : `${roundToFixed(nano, 1).replace(/\.0$/, '')}n`;
+  } else {
+    out = '<1n';
   }
-  if (price >= 10_000) {
-    return (price / 1_000).toFixed(1).replace(/\.0$/, '') + 'k';
-  }
-  if (price < 0.000001) return '0.00';
-  if (price >= 1_000) return Math.round(price).toString();
-  const str = price.toString();
-  if (str.length <= 5) return str;
-  if (price >= 100) return price.toFixed(1);
-  if (price >= 1) return parseFloat(price.toFixed(3)).toString().slice(0, 5);
-  return price.toFixed(4).slice(0, 5);
+
+  return out.length <= 4 ? out : out.slice(0, 4);
 }
 
 export function getPricePrecision(price: number): { precision: number; minMove: number } {

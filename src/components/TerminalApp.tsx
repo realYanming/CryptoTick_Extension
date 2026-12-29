@@ -453,7 +453,7 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
   const containerSizeClass =
     mode === 'popup'
       ? 'w-[384px] min-h-[540px] max-h-[600px] overflow-y-auto ct-scroll'
-      : 'w-full min-h-[100dvh]';
+      : 'w-full h-[100dvh] min-h-[480px] overflow-hidden';
 
   // Neutral Boss-Key view: hides all financial UI completely
   if (isStealthNeutral) {
@@ -490,14 +490,15 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
       className={`${containerSizeClass} bg-[var(--ct-canvas)] text-[var(--ct-text)] flex flex-col relative`}
     >
       {/* Top Bar: Compact Hardware Header */}
-      <header className="px-3 pt-2.5 pb-2 border-b border-[var(--ct-border)] bg-[var(--ct-surface)] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <header className="px-2.5 pt-2 pb-2 border-b border-[var(--ct-border)] bg-[var(--ct-surface)] flex items-center justify-between gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 min-w-0">
           {/* Coin selector capsule */}
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             title={`${t('searchTitle')} (/)`}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)]/70 border border-[var(--ct-border)] transition-colors cursor-pointer min-w-0"
+            data-ct-asset-trigger="true"
+            className="flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)]/70 border border-[var(--ct-border)] transition-colors cursor-pointer shrink-0"
           >
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -505,11 +506,13 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
               }`}
               title={wsConnected ? t('live') : t('reconnecting')}
             />
-            <span className="text-xs font-bold tracking-tight text-[var(--ct-text)] truncate">
+            <span className="text-xs font-bold tracking-tight text-[var(--ct-text)] whitespace-nowrap">
               {activeAsset}
             </span>
-            <span className="text-[10px] text-[var(--ct-text-muted)] ct-mono">/USDT</span>
-            <CaretDown size={10} weight="bold" className="text-[var(--ct-text-muted)] shrink-0" />
+            <span className="text-[9.5px] text-[var(--ct-text-muted)] ct-mono whitespace-nowrap">
+              /USDT
+            </span>
+            <CaretDown size={9} weight="bold" className="text-[var(--ct-text-muted)] shrink-0" />
           </button>
 
           {/* Exchange Switcher Pill */}
@@ -521,7 +524,7 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
                   key={ex}
                   type="button"
                   onClick={() => handleExchangeChange(ex)}
-                  className={`px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded transition-colors cursor-pointer ${
+                  className={`px-1.5 py-0.5 text-[9.5px] font-semibold uppercase rounded transition-colors cursor-pointer ${
                     selected
                       ? 'bg-[var(--ct-accent)] text-[var(--ct-accent-fg)]'
                       : 'text-[var(--ct-text-muted)] hover:text-[var(--ct-text)]'
@@ -542,9 +545,9 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
               onClick={handleOpenSidePanel}
               title={t('openSidePanel')}
               aria-label={t('openSidePanel')}
-              className="p-1.5 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
+              className="p-1 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
             >
-              <SidebarSimple size={15} weight="regular" />
+              <SidebarSimple size={14} weight="regular" />
             </button>
           )}
 
@@ -554,9 +557,9 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
               onClick={handleOpenPinWindow}
               title={t('pinWindow')}
               aria-label={t('pinWindow')}
-              className="p-1.5 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
+              className="p-1 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
             >
-              <PushPin size={15} weight="regular" />
+              <PushPin size={14} weight="regular" />
             </button>
           )}
 
@@ -565,15 +568,15 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
             onClick={() => setQuickAlertOpen((v) => !v)}
             title={t('quickAlert')}
             aria-label={t('quickAlert')}
-            className={`relative p-1.5 rounded-md transition-colors cursor-pointer ${
+            className={`relative p-1 rounded-md transition-colors cursor-pointer ${
               quickAlertOpen
                 ? 'bg-[var(--ct-surface-2)] text-[var(--ct-text)]'
                 : 'text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)]'
             }`}
           >
-            <Bell size={15} weight={activeCoinAlertCount > 0 ? 'fill' : 'regular'} />
+            <Bell size={14} weight={activeCoinAlertCount > 0 ? 'fill' : 'regular'} />
             {activeCoinAlertCount > 0 && (
-              <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--ct-focus)]" />
+              <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--ct-focus)]" />
             )}
           </button>
 
@@ -588,16 +591,16 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
             }}
             title={t('toggleMute')}
             aria-label={t('toggleMute')}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+            className={`p-1 rounded-md transition-colors cursor-pointer ${
               !settings.alertsEnabled.sound
                 ? 'text-[var(--ct-red)] bg-[var(--ct-red-bg)]'
                 : 'text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)]'
             }`}
           >
             {settings.alertsEnabled.sound ? (
-              <SpeakerHigh size={15} weight="regular" />
+              <SpeakerHigh size={14} weight="regular" />
             ) : (
-              <SpeakerSlash size={15} weight="regular" />
+              <SpeakerSlash size={14} weight="regular" />
             )}
           </button>
 
@@ -610,16 +613,16 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
             }}
             title={t('toggleStealth')}
             aria-label={t('toggleStealth')}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+            className={`p-1 rounded-md transition-colors cursor-pointer ${
               settings.stealthMode
                 ? 'bg-[var(--ct-accent)] text-[var(--ct-accent-fg)]'
                 : 'text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)]'
             }`}
           >
             {settings.stealthMode ? (
-              <EyeSlash size={15} weight="regular" />
+              <EyeSlash size={14} weight="regular" />
             ) : (
-              <Eye size={15} weight="regular" />
+              <Eye size={14} weight="regular" />
             )}
           </button>
 
@@ -628,9 +631,9 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
             onClick={handleOpenOptions}
             title={t('openSettings')}
             aria-label={t('openSettings')}
-            className="p-1.5 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
+            className="p-1 rounded-md text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] hover:bg-[var(--ct-surface-2)] transition-colors cursor-pointer"
           >
-            <GearSix size={15} weight="regular" />
+            <GearSix size={14} weight="regular" />
           </button>
         </div>
       </header>
@@ -712,7 +715,7 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
           livePrice={livePrice}
           priceAlerts={settings.priceAlerts}
           stealthBlur={isStealthBlur}
-          heightClass={mode === 'popup' ? 'h-[192px]' : 'h-[260px]'}
+          fluidHeight={mode !== 'popup'}
         />
 
         {/* Futures Sentiment & Cross-Exchange Spread Capsule */}
@@ -753,8 +756,11 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
       </main>
 
       {/* Bottom Action Bar: Keyboard Shortcuts + Compliant Affiliate CTA */}
-      <footer className="px-3 py-2 border-t border-[var(--ct-border)] bg-[var(--ct-surface)] flex items-center justify-between gap-2 shrink-0">
-        <span className="text-[10px] ct-mono text-[var(--ct-text-muted)] truncate">
+      <footer className="px-2.5 py-2 border-t border-[var(--ct-border)] bg-[var(--ct-surface)] flex items-center justify-between gap-1.5 shrink-0">
+        <span
+          data-ct-shortcuts="true"
+          className="text-[9.5px] ct-mono tracking-tight text-[var(--ct-text-muted)] whitespace-nowrap"
+        >
           {t('shortcutsHint')}
         </span>
 
@@ -764,14 +770,12 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
             target="_blank"
             rel="noopener noreferrer sponsored"
             title={t('affiliateTooltip')}
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--ct-border)] hover:border-[var(--ct-border-strong)] bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)]/60 text-[10.5px] font-semibold text-[var(--ct-text)] transition-colors whitespace-nowrap"
+            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--ct-border)] hover:border-[var(--ct-border-strong)] bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)]/60 text-[10px] font-semibold text-[var(--ct-text)] transition-colors whitespace-nowrap"
           >
-            <span>
-              {t('tradeOn')} {affiliate.name}
-            </span>
-            <ArrowSquareOut size={11} weight="bold" />
-            <span className="ml-0.5 text-[8.5px] uppercase tracking-wider text-[var(--ct-text-muted)] font-normal">
-              {affiliate.disclosureTag}
+            <span>{affiliate.name}</span>
+            <ArrowSquareOut size={10} weight="bold" />
+            <span className="text-[8.5px] uppercase tracking-wider text-[var(--ct-text-muted)] font-normal">
+              {t('affiliateShortTag')}
             </span>
           </a>
         )}

@@ -62,7 +62,7 @@ const WatchlistStrip: React.FC<WatchlistStripProps> = ({
   const dirColors = getDirectionColors(colorTheme);
 
   return (
-    <div className="w-full">
+    <div className="w-full shrink-0">
       <div className="flex items-stretch gap-1.5 overflow-x-auto ct-scroll pb-1">
         {items.map((item) => {
           const isActive = item.symbol.toUpperCase() === activeAsset.toUpperCase();

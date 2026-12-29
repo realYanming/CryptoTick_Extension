@@ -38,7 +38,7 @@ interface ChartComponentProps {
   livePrice: number | null;
   priceAlerts: PriceAlert[];
   stealthBlur: boolean;
-  heightClass?: string;
+  fluidHeight?: boolean;
 }
 
 interface CrosshairReadout {
@@ -59,7 +59,7 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
   livePrice,
   priceAlerts,
   stealthBlur,
-  heightClass = 'h-[190px]',
+  fluidHeight = false,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -240,13 +240,23 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
         if (width > 0 && height > 0) {
-          chart.applyOptions({ width: Math.floor(width), height: Math.floor(height) });
+          chart.resize(Math.floor(width), Math.floor(height));
         }
       }
     });
     resizeObserver.observe(el);
 
+    // Ensure chart matches settled flex layout height immediately after mount
+    const rafId = requestAnimationFrame(() => {
+      const w = Math.floor(el.clientWidth);
+      const h = Math.floor(el.clientHeight);
+      if (w > 0 && h > 0) {
+        chart.resize(w, h);
+      }
+    });
+
     return () => {
+      cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       priceLinesRef.current = [];
       seriesRef.current = null;
@@ -326,9 +336,9 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
   }, [hoverOhlc, bars, livePrice]);
 
   return (
-    <div className="w-full flex flex-col flex-1 min-h-0">
+    <div className={`w-full flex flex-col ${fluidHeight ? 'flex-1 min-h-0' : 'shrink-0'}`}>
       {/* Timeframe selector row */}
-      <div className="flex items-center justify-between gap-2 mb-1.5">
+      <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
         <div className="flex items-center gap-0.5 bg-[var(--ct-surface-2)] p-0.5 rounded-md border border-[var(--ct-border)]">
           {TIMEFRAMES.map((tf, idx) => {
             const active = timeframe === tf;
@@ -359,12 +369,14 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
 
       {/* Chart Canvas Container */}
       <div
-        className={`relative w-full ${heightClass} flex-1 min-h-[168px] rounded-lg overflow-hidden border border-[var(--ct-border)] bg-[var(--ct-surface)]`}
+        className={`relative w-full ${
+          fluidHeight ? 'flex-1 min-h-[200px]' : 'h-[192px] shrink-0'
+        } rounded-lg overflow-hidden border border-[var(--ct-border)] bg-[var(--ct-surface)]`}
       >
         {/* Single-line Top-Left OHLC Crosshair Readout */}
         {displayedOhlc && !loading && !errorMsg && (
           <div
-            className={`absolute top-1.5 left-2 z-10 pointer-events-none flex items-center gap-2 text-[10px] ct-mono bg-[var(--ct-surface)]/85 px-1.5 py-0.5 rounded transition-all ${
+            className={`absolute top-1.5 left-2 right-16 z-10 pointer-events-none flex items-center gap-1.5 text-[9.5px] ct-mono bg-[var(--ct-surface)]/85 px-1.5 py-0.5 rounded truncate transition-all ${
               stealthBlur ? 'blur-[6px] select-none' : ''
             }`}
           >
@@ -392,7 +404,8 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
 
         <div
           ref={containerRef}
-          className={`w-full h-full transition-all ${stealthBlur ? 'blur-[7px] select-none' : ''}`}
+          data-ct-chart-canvas="true"
+          className={`absolute inset-0 transition-all ${stealthBlur ? 'blur-[7px] select-none' : ''}`}
         />
 
         {/* Skeletal Loading State */}

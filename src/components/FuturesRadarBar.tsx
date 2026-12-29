@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { CaretDown, CaretRight, Pulse } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Clock, Pulse } from '@phosphor-icons/react';
 import {
-  formatCompactPrice,
   formatCountdown,
   formatSignedPct,
+  formatTerminalPrice,
   getDirectionColors,
 } from '../utils/format';
 import type {
@@ -21,6 +21,17 @@ interface FuturesRadarBarProps {
   colorTheme: ColorTheme;
   stealthBlur: boolean;
   t: (key: string) => string;
+}
+
+function formatSpreadPrice(price: number | null): string {
+  if (price === null || !Number.isFinite(price)) return '--';
+  if (price >= 1000) {
+    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(price));
+  }
+  if (price >= 10) return price.toFixed(2);
+  if (price >= 1) return price.toFixed(3);
+  if (price >= 0.01) return price.toFixed(4);
+  return price.toFixed(5);
 }
 
 const FuturesRadarBar: React.FC<FuturesRadarBarProps> = ({
@@ -54,7 +65,7 @@ const FuturesRadarBar: React.FC<FuturesRadarBarProps> = ({
     hasFunding && funding !== null && Math.abs(funding.fundingRatePct) >= fundingAlertThreshold;
 
   return (
-    <div className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] overflow-hidden">
+    <div className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] overflow-hidden shrink-0">
       <button
         type="button"
         onClick={onToggle}
@@ -102,22 +113,24 @@ const FuturesRadarBar: React.FC<FuturesRadarBarProps> = ({
 
       {expanded && (
         <div
-          className={`px-2.5 pb-2 pt-1 border-t border-[var(--ct-border)] grid grid-cols-2 gap-2 text-[10px] transition-all ${
+          className={`px-2 pb-2 pt-1.5 border-t border-[var(--ct-border)] grid grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-2 text-[10px] transition-all ${
             stealthBlur ? 'blur-[6px] select-none' : ''
           }`}
         >
           {/* Funding Rate Block */}
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex items-center justify-between text-[var(--ct-text-muted)]">
-              <span>{t('fundingRate')}</span>
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-center justify-between gap-1 text-[var(--ct-text-muted)] whitespace-nowrap">
+              <span className="text-[9.5px]">{t('fundingRate')}</span>
               {hasFunding && funding && (
-                <span className="uppercase text-[9px]">{funding.exchange} PERP</span>
+                <span className="uppercase text-[9px] ct-mono">
+                  {funding.exchange === 'binance' ? 'BN' : 'OKX'} PERP
+                </span>
               )}
             </div>
             {hasFunding && funding ? (
-              <div className="flex items-baseline justify-between gap-1.5 ct-mono">
+              <div className="flex items-center justify-between gap-1 ct-mono whitespace-nowrap">
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`text-[11px] font-semibold ${
                     isExtremeFunding
                       ? 'text-[var(--ct-amber)]'
                       : funding.fundingRatePct >= 0
@@ -127,22 +140,28 @@ const FuturesRadarBar: React.FC<FuturesRadarBarProps> = ({
                 >
                   {formatSignedPct(funding.fundingRatePct, 4)}
                 </span>
-                <span className="text-[10px] text-[var(--ct-text-muted)]">
-                  {t('nextSettle')} {formatCountdown(funding.nextFundingTime, nowMs)}
+                <span
+                  title={t('nextSettle')}
+                  className="inline-flex items-center gap-0.5 text-[9.5px] text-[var(--ct-text-muted)]"
+                >
+                  <Clock size={10} weight="regular" className="shrink-0" />
+                  <span>{formatCountdown(funding.nextFundingTime, nowMs)}</span>
                 </span>
               </div>
             ) : (
-              <span className="text-[11px] text-[var(--ct-text-muted)] ct-mono">{t('noPerp')}</span>
+              <span className="text-[10.5px] text-[var(--ct-text-muted)] ct-mono whitespace-nowrap">
+                {t('noPerp')}
+              </span>
             )}
           </div>
 
           {/* Binance vs OKX Spread Block */}
-          <div className="flex flex-col gap-0.5 pl-2 border-l border-[var(--ct-border)] min-w-0">
-            <div className="flex items-center justify-between text-[var(--ct-text-muted)]">
-              <span className="truncate">{t('spread')}</span>
+          <div className="flex flex-col gap-1 pl-2 border-l border-[var(--ct-border)] min-w-0">
+            <div className="flex items-center justify-between gap-1 text-[var(--ct-text-muted)] whitespace-nowrap">
+              <span className="text-[9.5px]">{t('spread')}</span>
               {hasSpread && spread?.spreadPct !== null && (
                 <span
-                  className={`ct-mono font-semibold ${
+                  className={`ct-mono text-[10px] font-semibold ${
                     (spread?.spreadPct ?? 0) >= 0 ? dirColors.upTextClass : dirColors.downTextClass
                   }`}
                 >
@@ -151,13 +170,16 @@ const FuturesRadarBar: React.FC<FuturesRadarBarProps> = ({
               )}
             </div>
             {hasSpread && spread ? (
-              <div className="flex items-center justify-between gap-1 ct-mono text-[10px] text-[var(--ct-text-secondary)] truncate">
-                <span>BN {formatCompactPrice(spread.binancePrice)}</span>
-                <span className="text-[var(--ct-text-muted)]">/</span>
-                <span>OKX {formatCompactPrice(spread.okxPrice)}</span>
+              <div
+                title={`Binance ${formatTerminalPrice(spread.binancePrice)} · OKX ${formatTerminalPrice(spread.okxPrice)}`}
+                className="flex items-center justify-between gap-1 ct-mono text-[9.5px] text-[var(--ct-text-secondary)] whitespace-nowrap"
+              >
+                <span>BN {formatSpreadPrice(spread.binancePrice)}</span>
+                <span className="text-[var(--ct-text-muted)]">·</span>
+                <span>OKX {formatSpreadPrice(spread.okxPrice)}</span>
               </div>
             ) : (
-              <span className="text-[11px] text-[var(--ct-text-muted)] ct-mono">
+              <span className="text-[10.5px] text-[var(--ct-text-muted)] ct-mono whitespace-nowrap">
                 {t('singleExchangeOnly')}
               </span>
             )}
