@@ -1227,9 +1227,10 @@ const Settings: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              {/* Note: asset filenames are historically inverted — qr_binance.png has the green $ OKX Pay QR and qr_okx.png has the yellow Binance QR */}
               <PayQrButton
                 label="OKX Pay"
-                qrImg={okxQr}
+                qrImg={binanceQr}
                 icon={
                   <img
                     src={logoOkx}
@@ -1240,7 +1241,7 @@ const Settings: React.FC = () => {
               />
               <PayQrButton
                 label="Binance Pay"
-                qrImg={binanceQr}
+                qrImg={okxQr}
                 icon={
                   <img
                     src={logoBinance}
