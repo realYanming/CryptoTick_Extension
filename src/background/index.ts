@@ -31,6 +31,8 @@ async function setupConnection(settings?: CryptoTickSettings): Promise<void> {
 
   if (activeSettings.stealthMode) {
     await badgeManager.applyStealth();
+  } else {
+    await badgeManager.renderLoadingState(activeSettings);
   }
 
   wsManager = new WebSocketManager(activeSettings.exchange, activeSettings.badgeAsset, (price) => {
@@ -110,15 +112,25 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
       } else {
         const stored = await storage.get<{ lastPrice?: number }>(['lastPrice']);
         if (typeof stored.lastPrice === 'number') {
-          await badgeManager.update(stored.lastPrice, settings);
+          await badgeManager.update(stored.lastPrice, settings, {
+            forceIconRestore: settings.toolbarDisplayMode === 'badge',
+            preserveDirection: true,
+          });
+        } else {
+          await badgeManager.renderLoadingState(settings);
         }
       }
     }
 
-    if (changes.colorTheme && !settings.stealthMode) {
+    if ((changes.colorTheme || changes.toolbarDisplayMode) && !settings.stealthMode) {
       const stored = await storage.get<{ lastPrice?: number }>(['lastPrice']);
       if (typeof stored.lastPrice === 'number') {
-        await badgeManager.update(stored.lastPrice, settings);
+        await badgeManager.update(stored.lastPrice, settings, {
+          forceIconRestore: settings.toolbarDisplayMode === 'badge',
+          preserveDirection: true,
+        });
+      } else {
+        await badgeManager.renderLoadingState(settings);
       }
     }
 

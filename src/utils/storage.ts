@@ -58,11 +58,15 @@ export function normalizeSettings(raw: Partial<CryptoTickSettings> | null | unde
       ? safe.badgeAsset.toUpperCase()
       : asset;
 
+  const toolbarDisplayMode =
+    safe.toolbarDisplayMode === 'icon-canvas' ? 'icon-canvas' : 'badge';
+
   return {
     ...DEFAULT_SETTINGS,
     ...safe,
     asset,
     badgeAsset,
+    toolbarDisplayMode,
     watchlist: uniqueWatchlist,
     alertsEnabled: {
       ...DEFAULT_SETTINGS.alertsEnabled,

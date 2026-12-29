@@ -47,6 +47,11 @@ export const translations: Record<Language, Record<string, string>> = {
     stealthNeutral: 'Minimal Neutral Status',
     stealthBlur: 'Blur Sensitive Figures',
     appearance: 'Appearance & Market Colors',
+    toolbarDisplayMode: 'Toolbar Display Mode',
+    toolbarModeBadge: 'Classic Icon + Badge',
+    toolbarModeCanvas: 'Large Numeric (Dia)',
+    toolbarDisplayModeDesc:
+      'Large Numeric mode renders the entire toolbar icon as a high-contrast price display for better legibility in Dia and compact toolbars.',
     theme: 'Theme',
     system: 'System',
     light: 'Light',
@@ -150,6 +155,11 @@ export const translations: Record<Language, Record<string, string>> = {
     stealthNeutral: '极简中性状态面板',
     stealthBlur: '模糊敏感价格与走势',
     appearance: '外观与涨跌配色',
+    toolbarDisplayMode: '工具栏显示样式',
+    toolbarModeBadge: '经典图标 + 角标',
+    toolbarModeCanvas: '大字纯数字（Dia 推荐）',
+    toolbarDisplayModeDesc:
+      '大字纯数字模式会将整个插件图标绘制为高对比价格小屏，在 Dia 或紧凑工具栏下更清晰。',
     theme: '主题模式',
     system: '跟随系统',
     light: '浅色',
