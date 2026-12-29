@@ -2,7 +2,7 @@
 
 [English](./README.md) | **中文**
 
-![CryptoTick Banner](public/store_banner.png)
+![CryptoTick V2 微型看盘终端与工具栏实时角标](docs/screenshots/zh/01-terminal-popup-zh.png)
 
 **高对比微型金融看盘终端：浏览器工具栏实时币价、Chrome 侧边栏常驻、双轨告警、合约资金费率与价差雷达、上班摸鱼一键老板键。**
 
@@ -40,6 +40,16 @@
 - `1`~`6` — 秒切 K 线周期（`1m` / `5m` / `15m` / `1h` / `4h` / `1d`）
 - `M` — 一键静音 / 恢复告警音效
 - `H` — 一键切换老板键 / 隐身模式
+
+---
+
+## V2 界面展示
+
+| 侧边栏常驻看盘与合约雷达 | 双轨告警与全币种秒搜 |
+| :---: | :---: |
+| ![侧边栏常驻看盘与合约雷达](docs/screenshots/zh/02-sidepanel-radar-zh.png) | ![双轨告警与全币种秒搜](docs/screenshots/zh/03-dual-alerts-search-zh.png) |
+
+![一键老板键隐身模式与深浅双主题设置页](docs/screenshots/zh/04-stealth-settings-zh.png)
 
 ---
 

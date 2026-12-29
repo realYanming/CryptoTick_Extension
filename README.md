@@ -2,7 +2,7 @@
 
 **English** | [中文](./README_ZH.md)
 
-![CryptoTick Banner](public/store_banner.png)
+![CryptoTick V2 Terminal Popup & Live Toolbar Badge](docs/screenshots/en/01-terminal-popup.png)
 
 **Real-time crypto prices on your browser toolbar badge, Chrome Side Panel terminal, dual-track alerts, perpetual futures funding radar, and Boss Key stealth mode.**
 Designed as a high-contrast, low-noise financial instrument for traders who monitor markets without switching tabs.
@@ -41,6 +41,16 @@ Designed as a high-contrast, low-noise financial instrument for traders who moni
 - `1`–`6` — Switch chart timeframe (`1m`, `5m`, `15m`, `1h`, `4h`, `1d`)
 - `M` — Toggle alert audio mute
 - `H` — Toggle Boss Key / Stealth Mode
+
+---
+
+## V2 Interface Gallery
+
+| Chrome Side Panel & Futures Radar | Dual-Track Alerts & Instant Search |
+| :---: | :---: |
+| ![Side Panel & Futures Radar](docs/screenshots/en/02-sidepanel-radar.png) | ![Dual-Track Alerts & Coin Search](docs/screenshots/en/03-dual-alerts-search.png) |
+
+![Boss Key Stealth Mode & Unified Settings](docs/screenshots/en/04-stealth-settings.png)
 
 ---
 
