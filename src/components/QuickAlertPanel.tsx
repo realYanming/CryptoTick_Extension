@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowClockwise, BellRinging, Plus, Trash, X } from '@phosphor-icons/react';
-import { VOLATILITY_PRESETS } from '../utils/constants';
+import { MAX_ACTIVE_PRICE_ALERTS, VOLATILITY_PRESETS } from '../utils/constants';
 import { formatTerminalPrice } from '../utils/format';
 import type { ExchangeId, PriceAlert } from '../types/cryptotick';
 
@@ -38,9 +38,12 @@ const QuickAlertPanel: React.FC<QuickAlertPanelProps> = ({
   const assetAlerts = priceAlerts.filter(
     (a) => a.asset.toUpperCase() === asset.toUpperCase(),
   );
+  const totalActiveAlerts = priceAlerts.filter((a) => a.enabled && !a.triggered).length;
+  const isLimitReached = totalActiveAlerts >= MAX_ACTIVE_PRICE_ALERTS;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLimitReached) return;
     const parsed = parseFloat(priceInput);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     onAddPriceAlert(condition, parsed);
@@ -133,12 +136,17 @@ const QuickAlertPanel: React.FC<QuickAlertPanelProps> = ({
 
         <button
           type="submit"
-          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 active:scale-[0.98] transition-all flex items-center gap-1 shrink-0 cursor-pointer"
+          disabled={isLimitReached}
+          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 active:scale-[0.98] transition-all flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Plus size={12} weight="bold" />
           <span>{t('addTargetAlert')}</span>
         </button>
       </form>
+
+      {isLimitReached && (
+        <p className="text-[10px] text-[var(--ct-amber)]">{t('priceAlertLimitReached')}</p>
+      )}
 
       {/* Active/Triggered Price Alerts for current asset */}
       {assetAlerts.length > 0 && (

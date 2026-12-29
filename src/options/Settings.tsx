@@ -19,7 +19,11 @@ import {
 } from '@phosphor-icons/react';
 import { getEnabledAffiliates } from '../config/affiliates';
 import { fetchSpotSymbols } from '../services/marketApi';
-import { DEFAULT_SETTINGS, VOLATILITY_PRESETS } from '../utils/constants';
+import {
+  DEFAULT_SETTINGS,
+  MAX_ACTIVE_PRICE_ALERTS,
+  VOLATILITY_PRESETS,
+} from '../utils/constants';
 import { formatCompactPrice, formatTerminalPrice, resolveIsDark } from '../utils/format';
 import { normalizeSettings, storage } from '../utils/storage';
 import { createTranslator } from '../utils/translations';
@@ -45,6 +49,10 @@ const Settings: React.FC = () => {
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const watchNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [alertAsset, setAlertAsset] = useState('BTC');
+  const [alertAssetQuery, setAlertAssetQuery] = useState('BTC');
+  const [alertSearchOpen, setAlertSearchOpen] = useState(false);
+  const [alertHighlightIdx, setAlertHighlightIdx] = useState(0);
+  const alertSearchBoxRef = useRef<HTMLDivElement | null>(null);
   const [alertCondition, setAlertCondition] = useState<'above' | 'below'>('above');
   const [alertPriceInput, setAlertPriceInput] = useState('');
 
@@ -55,6 +63,7 @@ const Settings: React.FC = () => {
       if (mounted) {
         setSettings(loaded);
         setAlertAsset(loaded.asset);
+        setAlertAssetQuery(loaded.asset);
       }
     })();
 
@@ -115,11 +124,14 @@ const Settings: React.FC = () => {
     };
   }, [settings.exchange]);
 
-  // Close autocomplete dropdown on outside click
+  // Close autocomplete dropdowns on outside click
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
+      }
+      if (alertSearchBoxRef.current && !alertSearchBoxRef.current.contains(e.target as Node)) {
+        setAlertSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -156,6 +168,96 @@ const Settings: React.FC = () => {
   useEffect(() => {
     setHighlightIdx(0);
   }, [newWatchSymbol]);
+
+  const spotSymbolMap = useMemo(() => {
+    const map = new Map<string, MarketSymbolInfo>();
+    for (const item of spotSymbols) {
+      map.set(item.symbol, item);
+    }
+    return map;
+  }, [spotSymbols]);
+
+  const alertCandidates = useMemo(() => {
+    const q = alertAssetQuery.trim().toUpperCase().replace(/USDT$/i, '');
+    const isIdleOrExactSelected = !q || q === alertAsset.toUpperCase();
+    if (isIdleOrExactSelected) {
+      const watchItems: MarketSymbolInfo[] = settings.watchlist.map((sym) => {
+        const hit = spotSymbolMap.get(sym);
+        return (
+          hit ?? {
+            symbol: sym,
+            pair: settings.exchange === 'binance' ? `${sym}USDT` : `${sym}-USDT`,
+            lastPrice: 0,
+            change24h: 0,
+            quoteVolume: 0,
+          }
+        );
+      });
+      const rest = spotSymbols.filter((item) => !watchlistSet.has(item.symbol)).slice(0, 6);
+      return [...watchItems, ...rest].slice(0, 10);
+    }
+
+    const exact: MarketSymbolInfo[] = [];
+    const prefix: MarketSymbolInfo[] = [];
+    const includes: MarketSymbolInfo[] = [];
+    for (const item of spotSymbols) {
+      if (item.symbol === q) exact.push(item);
+      else if (item.symbol.startsWith(q)) prefix.push(item);
+      else if (item.symbol.includes(q) || item.pair.includes(q)) includes.push(item);
+    }
+    return [...exact, ...prefix, ...includes].slice(0, 10);
+  }, [
+    alertAssetQuery,
+    alertAsset,
+    settings.watchlist,
+    settings.exchange,
+    spotSymbols,
+    spotSymbolMap,
+    watchlistSet,
+  ]);
+
+  useEffect(() => {
+    setAlertHighlightIdx(0);
+  }, [alertAssetQuery]);
+
+  const activePriceAlertCount = useMemo(
+    () => settings.priceAlerts.filter((a) => a.enabled && !a.triggered).length,
+    [settings.priceAlerts],
+  );
+  const isPriceAlertLimitReached = activePriceAlertCount >= MAX_ACTIVE_PRICE_ALERTS;
+
+  const selectAlertSymbol = (symbol: string) => {
+    const sym = symbol.trim().toUpperCase().replace(/USDT$/i, '').replace(/[^A-Z0-9]/g, '');
+    if (!sym) return;
+    setAlertAsset(sym);
+    setAlertAssetQuery(sym);
+    setAlertSearchOpen(false);
+  };
+
+  const handleAlertSymbolKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!alertSearchOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      setAlertSearchOpen(true);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setAlertHighlightIdx((prev) => Math.min(prev + 1, Math.max(0, alertCandidates.length - 1)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setAlertHighlightIdx((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Enter' && alertSearchOpen) {
+      e.preventDefault();
+      const picked = alertCandidates[alertHighlightIdx];
+      if (picked) {
+        selectAlertSymbol(picked.symbol);
+      } else if (alertAssetQuery.trim()) {
+        selectAlertSymbol(alertAssetQuery);
+      }
+    } else if (e.key === 'Escape') {
+      setAlertSearchOpen(false);
+      setAlertAssetQuery(alertAsset);
+    }
+  };
 
   const copyText = async (value: string, key: string) => {
     try {
@@ -235,11 +337,20 @@ const Settings: React.FC = () => {
 
   const handleAddPriceAlert = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPriceAlertLimitReached) return;
+    const normalizedSym = (alertAssetQuery || alertAsset)
+      .trim()
+      .toUpperCase()
+      .replace(/USDT$/i, '')
+      .replace(/[^A-Z0-9]/g, '');
     const parsed = parseFloat(alertPriceInput);
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    if (!normalizedSym || !Number.isFinite(parsed) || parsed <= 0) return;
+    setAlertAsset(normalizedSym);
+    setAlertAssetQuery(normalizedSym);
+    setAlertSearchOpen(false);
     const nextAlert: PriceAlert = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      asset: alertAsset.toUpperCase(),
+      asset: normalizedSym,
       exchange: 'any',
       targetPrice: parsed,
       condition: alertCondition,
@@ -252,6 +363,7 @@ const Settings: React.FC = () => {
   };
 
   const handleRearmAlert = (id: string) => {
+    if (isPriceAlertLimitReached) return;
     patchSettings({
       priceAlerts: settings.priceAlerts.map((a) =>
         a.id === id ? { ...a, enabled: true, triggered: false, triggeredAt: undefined } : a,
@@ -270,10 +382,6 @@ const Settings: React.FC = () => {
       void chrome.runtime.sendMessage({ type: 'TEST_SOUND', sound });
     }
   };
-
-  const allSelectableAssets = Array.from(
-    new Set([settings.asset, settings.badgeAsset, ...settings.watchlist]),
-  );
 
   return (
     <div className="min-h-screen bg-[var(--ct-canvas)] text-[var(--ct-text)] py-8 px-4 flex justify-center">
@@ -653,39 +761,119 @@ const Settings: React.FC = () => {
 
           {/* Track 2: Target Price Alerts */}
           <div className="pt-4 border-t border-[var(--ct-border)] space-y-3">
-            <div>
-              <div className="text-xs font-semibold text-[var(--ct-text)]">{t('priceAlerts')}</div>
-              <p className="text-[11px] text-[var(--ct-text-muted)] mt-0.5">{t('priceAlertsDesc')}</p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-xs font-semibold text-[var(--ct-text)]">{t('priceAlerts')}</div>
+                <p className="text-[11px] text-[var(--ct-text-muted)] mt-0.5">
+                  {t('priceAlertsDesc')}
+                </p>
+              </div>
+              <span
+                data-ct-alert-counter="true"
+                className={`shrink-0 px-2 py-0.5 rounded text-[10.5px] ct-mono font-semibold border ${
+                  isPriceAlertLimitReached
+                    ? 'bg-[var(--ct-amber-bg)] text-[var(--ct-amber)] border-transparent'
+                    : 'bg-[var(--ct-surface-2)] text-[var(--ct-text-secondary)] border-[var(--ct-border)]'
+                }`}
+              >
+                {activePriceAlertCount} / {MAX_ACTIVE_PRICE_ALERTS}
+              </span>
             </div>
 
             <form onSubmit={handleAddPriceAlert} className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <select
-                  value={alertAsset}
-                  onChange={(e) => setAlertAsset(e.target.value)}
-                  className="h-9 appearance-none pl-3 pr-8 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-semibold text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
-                >
-                  {allSelectableAssets.map((sym) => (
-                    <option key={sym} value={sym}>
-                      {sym}
-                    </option>
-                  ))}
-                </select>
-                <CaretDown
+              {/* All-Symbol Autocomplete Combobox */}
+              <div ref={alertSearchBoxRef} className="relative w-[124px] shrink-0">
+                <MagnifyingGlass
                   size={12}
-                  weight="bold"
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ct-text-secondary)]"
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ct-text-muted)]"
                 />
+                <input
+                  type="text"
+                  value={alertAssetQuery}
+                  onClick={() => setAlertSearchOpen(true)}
+                  onFocus={(e) => {
+                    setAlertSearchOpen(true);
+                    e.currentTarget.select();
+                  }}
+                  onChange={(e) => {
+                    setAlertAssetQuery(e.target.value.toUpperCase());
+                    setAlertSearchOpen(true);
+                  }}
+                  onBlur={() => {
+                    const cleaned = alertAssetQuery
+                      .trim()
+                      .toUpperCase()
+                      .replace(/USDT$/i, '')
+                      .replace(/[^A-Z0-9]/g, '');
+                    if (cleaned) {
+                      setAlertAsset(cleaned);
+                      setAlertAssetQuery(cleaned);
+                    } else {
+                      setAlertAssetQuery(alertAsset);
+                    }
+                  }}
+                  onKeyDown={handleAlertSymbolKeyDown}
+                  placeholder={t('alertSymbolPlaceholder')}
+                  data-ct-alert-symbol-input="true"
+                  className="w-full h-9 pl-7 pr-2.5 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-semibold text-[var(--ct-text)] placeholder:text-[var(--ct-text-muted)] focus:outline-none focus:border-[var(--ct-focus)]"
+                />
+
+                {alertSearchOpen && alertCandidates.length > 0 && (
+                  <div
+                    data-ct-alert-symbol-dropdown="true"
+                    className="absolute left-0 mt-1.5 w-[240px] z-30 rounded-lg border border-[var(--ct-border-strong)] bg-[var(--ct-surface)] shadow-lg overflow-hidden divide-y divide-[var(--ct-border)]/70 max-h-56 overflow-y-auto ct-scroll"
+                  >
+                    {alertCandidates.map((item, idx) => {
+                      const inWatch = watchlistSet.has(item.symbol);
+                      const highlighted = idx === alertHighlightIdx;
+                      return (
+                        <button
+                          key={item.pair}
+                          type="button"
+                          onMouseEnter={() => setAlertHighlightIdx(idx)}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            selectAlertSymbol(item.symbol);
+                          }}
+                          className={`w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left text-xs cursor-pointer transition-colors ${
+                            highlighted
+                              ? 'bg-[var(--ct-surface-2)]'
+                              : 'hover:bg-[var(--ct-surface-2)]/60'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="ct-mono font-bold text-[var(--ct-text)]">
+                              {item.symbol}
+                            </span>
+                            <span className="ct-mono text-[10px] text-[var(--ct-text-muted)]">
+                              /USDT
+                            </span>
+                            {inWatch && (
+                              <span className="text-[9px] px-1 py-px rounded bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-[var(--ct-text-secondary)]">
+                                {t('watchlistTag')}
+                              </span>
+                            )}
+                          </div>
+                          {item.lastPrice > 0 && (
+                            <span className="ct-mono text-[10.5px] text-[var(--ct-text-secondary)] shrink-0">
+                              ${formatCompactPrice(item.lastPrice)}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="flex rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-2)] p-0.5">
+              <div className="h-9 flex items-center rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-2)] p-0.5 shrink-0">
                 {(['above', 'below'] as const).map((cond) => (
                   <button
                     key={cond}
                     type="button"
                     onClick={() => setAlertCondition(cond)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+                    className={`h-full px-2.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
                       alertCondition === cond
                         ? 'bg-[var(--ct-surface)] text-[var(--ct-text)]'
                         : 'text-[var(--ct-text-muted)] hover:text-[var(--ct-text)]'
@@ -700,20 +888,28 @@ const Settings: React.FC = () => {
                 type="number"
                 step="any"
                 min="0"
+                disabled={isPriceAlertLimitReached}
                 value={alertPriceInput}
                 onChange={(e) => setAlertPriceInput(e.target.value)}
                 placeholder={t('targetPricePlaceholder')}
-                className="flex-1 min-w-[140px] h-9 px-3 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono text-[var(--ct-text)] placeholder:text-[var(--ct-text-muted)] focus:outline-none focus:border-[var(--ct-focus)]"
+                className="flex-1 min-w-[140px] h-9 px-3 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono text-[var(--ct-text)] placeholder:text-[var(--ct-text-muted)] focus:outline-none focus:border-[var(--ct-focus)] disabled:opacity-50"
               />
 
               <button
                 type="submit"
-                className="h-9 px-3.5 rounded-lg text-xs font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 flex items-center gap-1 cursor-pointer"
+                disabled={isPriceAlertLimitReached}
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <Plus size={13} weight="bold" />
                 <span>{t('addTargetAlert')}</span>
               </button>
             </form>
+
+            {isPriceAlertLimitReached && (
+              <p className="text-[11px] text-[var(--ct-amber)]">
+                {t('priceAlertLimitReached')}
+              </p>
+            )}
 
             {settings.priceAlerts.length === 0 ? (
               <p className="text-xs text-[var(--ct-text-muted)]">{t('noPriceAlerts')}</p>

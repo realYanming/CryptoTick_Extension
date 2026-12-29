@@ -121,18 +121,34 @@ export class AlertManager {
     currentPrice: number,
     settings: CryptoTickSettings,
   ): Promise<void> {
+    await this.checkBatchTargetPriceAlerts({ [asset.toUpperCase()]: currentPrice }, settings);
+  }
+
+  async checkBatchTargetPriceAlerts(
+    pricesByAsset: Record<string, number>,
+    settings: CryptoTickSettings,
+  ): Promise<void> {
     await this.ensureLoaded();
-    const sym = asset.toUpperCase();
     const alerts = settings.priceAlerts;
     if (!Array.isArray(alerts) || alerts.length === 0) return;
+    if (Object.keys(pricesByAsset).length === 0) return;
 
     let mutated = false;
     const updatedAlerts: PriceAlert[] = [];
-    const triggeredList: PriceAlert[] = [];
+    const triggeredList: Array<{ alert: PriceAlert; currentPrice: number }> = [];
 
     for (const alert of alerts) {
+      const sym = alert.asset.toUpperCase();
+      const currentPrice = pricesByAsset[sym];
       const matchesExchange = alert.exchange === 'any' || alert.exchange === settings.exchange;
-      if (alert.enabled && !alert.triggered && alert.asset.toUpperCase() === sym && matchesExchange) {
+
+      if (
+        alert.enabled &&
+        !alert.triggered &&
+        matchesExchange &&
+        typeof currentPrice === 'number' &&
+        Number.isFinite(currentPrice)
+      ) {
         const crossed =
           (alert.condition === 'above' && currentPrice >= alert.targetPrice) ||
           (alert.condition === 'below' && currentPrice <= alert.targetPrice);
@@ -146,7 +162,7 @@ export class AlertManager {
             triggeredAt: Date.now(),
           };
           updatedAlerts.push(nextAlert);
-          triggeredList.push(nextAlert);
+          triggeredList.push({ alert: nextAlert, currentPrice });
           continue;
         }
       }
@@ -157,7 +173,8 @@ export class AlertManager {
 
     await storage.set({ priceAlerts: updatedAlerts });
 
-    for (const alert of triggeredList) {
+    for (const { alert, currentPrice } of triggeredList) {
+      const sym = alert.asset.toUpperCase();
       const isAbove = alert.condition === 'above';
       await this.dispatchAlert({
         title: `${sym} Target Price Reached`,

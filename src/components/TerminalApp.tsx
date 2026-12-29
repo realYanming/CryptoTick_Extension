@@ -21,7 +21,7 @@ import {
   fetchSpotTicker,
   fetchWatchlistData,
 } from '../services/marketApi';
-import { TIMEFRAMES } from '../utils/constants';
+import { MAX_ACTIVE_PRICE_ALERTS, TIMEFRAMES } from '../utils/constants';
 import {
   formatSignedPct,
   formatTerminalPrice,
@@ -400,6 +400,11 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
 
   const handleAddPriceAlert = (condition: 'above' | 'below', targetPrice: number) => {
     if (!settings) return;
+    const activeCount = settings.priceAlerts.filter((a) => a.enabled && !a.triggered).length;
+    if (activeCount >= MAX_ACTIVE_PRICE_ALERTS) {
+      showToast(t('priceAlertLimitReached'));
+      return;
+    }
     const nextAlert: PriceAlert = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       asset: activeAsset,
@@ -422,6 +427,11 @@ const TerminalApp: React.FC<TerminalAppProps> = ({ mode }) => {
 
   const handleRearmPriceAlert = (id: string) => {
     if (!settings) return;
+    const activeCount = settings.priceAlerts.filter((a) => a.enabled && !a.triggered).length;
+    if (activeCount >= MAX_ACTIVE_PRICE_ALERTS) {
+      showToast(t('priceAlertLimitReached'));
+      return;
+    }
     void updateSettings({
       priceAlerts: settings.priceAlerts.map((a) =>
         a.id === id ? { ...a, enabled: true, triggered: false, triggeredAt: undefined } : a,

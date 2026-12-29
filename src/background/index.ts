@@ -3,7 +3,11 @@ import { BadgeManager } from './badge';
 import { AlertManager } from './alertManager';
 import { storage } from '../utils/storage';
 import { FUNDING_ALARM, POLLING_ALARM } from '../utils/constants';
-import { fetchFundingRate, fetchLatestSpotPrice } from '../services/marketApi';
+import {
+  fetchBatchSpotPrices,
+  fetchFundingRate,
+  fetchLatestSpotPrice,
+} from '../services/marketApi';
 import type { CryptoTickSettings } from '../types/cryptotick';
 
 let wsManager: WebSocketManager | null = null;
@@ -65,7 +69,7 @@ async function handleBadgePriceUpdate(price: number, force = false): Promise<voi
 }
 
 async function pollNonBadgePriceAlerts(settings: CryptoTickSettings): Promise<void> {
-  const otherAssets = Array.from(
+  const uniqueSymbols = Array.from(
     new Set(
       settings.priceAlerts
         .filter(
@@ -78,12 +82,14 @@ async function pollNonBadgePriceAlerts(settings: CryptoTickSettings): Promise<vo
     ),
   );
 
-  for (const sym of otherAssets) {
-    const price = await fetchLatestSpotPrice(settings.exchange, sym);
-    if (price !== null) {
-      await alertManager.checkTargetPriceAlerts(sym, price, settings);
-    }
-  }
+  // Strict zero-request guard when no non-badge alerts are active
+  if (uniqueSymbols.length === 0) return;
+
+  // Single deduplicated batch request for all active non-badge alert symbols
+  const pricesByAsset = await fetchBatchSpotPrices(settings.exchange, uniqueSymbols);
+  if (Object.keys(pricesByAsset).length === 0) return;
+
+  await alertManager.checkBatchTargetPriceAlerts(pricesByAsset, settings);
 }
 
 async function runFundingCheck(): Promise<void> {

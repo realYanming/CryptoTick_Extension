@@ -3,6 +3,7 @@ import type { CryptoTickSettings, Timeframe } from '../types/cryptotick';
 export const ALARM_NAME = 'keepAlive';
 export const POLLING_ALARM = 'pricePolling';
 export const FUNDING_ALARM = 'fundingCheck';
+export const MAX_ACTIVE_PRICE_ALERTS = 20;
 
 export const TIMEFRAMES: readonly Timeframe[] = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
 

@@ -160,6 +160,76 @@ export async function fetchLatestSpotPrice(
   }
 }
 
+/**
+ * Fetch latest spot prices for a deduplicated list of symbols using strictly
+ * 1 batch HTTP request per polling cycle (0 requests when list is empty).
+ */
+export async function fetchBatchSpotPrices(
+  exchange: ExchangeId,
+  assets: string[],
+): Promise<Record<string, number>> {
+  const uniqueSymbols = Array.from(
+    new Set(assets.map((s) => s.trim().toUpperCase()).filter(Boolean)),
+  );
+  if (uniqueSymbols.length === 0) return {};
+
+  const targetSet = new Set(uniqueSymbols);
+  const result: Record<string, number> = {};
+
+  try {
+    if (exchange === 'binance') {
+      const pairs = uniqueSymbols.map((s) => `${s}USDT`);
+      const encoded = encodeURIComponent(JSON.stringify(pairs));
+      let res = await fetch(`${EXCHANGE_URLS.binance.api}/ticker/price?symbols=${encoded}`);
+
+      // If any requested symbol is unlisted on Binance, Binance returns 400.
+      // Fall back to a single all-ticker price fetch and filter locally (still 1 batch call).
+      if (!res.ok) {
+        res = await fetch(`${EXCHANGE_URLS.binance.api}/ticker/price`);
+      }
+      if (!res.ok) return result;
+
+      const rows = (await res.json()) as Array<{ symbol?: string; price?: string }>;
+      for (const row of rows) {
+        if (!row.symbol || !row.symbol.endsWith('USDT') || !row.price) continue;
+        const base = row.symbol.slice(0, -4);
+        if (!targetSet.has(base)) continue;
+        const parsed = parseFloat(row.price);
+        if (Number.isFinite(parsed)) {
+          result[base] = parsed;
+        }
+      }
+      return result;
+    } else {
+      if (uniqueSymbols.length === 1) {
+        const price = await fetchLatestSpotPrice('okx', uniqueSymbols[0]);
+        if (price !== null) result[uniqueSymbols[0]] = price;
+        return result;
+      }
+
+      const res = await fetch(`${EXCHANGE_URLS.okx.api}/market/tickers?instType=SPOT`);
+      if (!res.ok) return result;
+
+      const json = (await res.json()) as {
+        data?: Array<{ instId?: string; last?: string }>;
+      };
+      for (const row of json.data ?? []) {
+        if (!row.instId || !row.instId.endsWith('-USDT') || !row.last) continue;
+        const base = row.instId.slice(0, -5);
+        if (!targetSet.has(base)) continue;
+        const parsed = parseFloat(row.last);
+        if (Number.isFinite(parsed)) {
+          result[base] = parsed;
+        }
+      }
+      return result;
+    }
+  } catch (err) {
+    console.warn(`[marketApi] fetchBatchSpotPrices(${exchange}) failed:`, err);
+    return result;
+  }
+}
+
 export async function fetchSpotTicker(
   exchange: ExchangeId,
   asset: string,
