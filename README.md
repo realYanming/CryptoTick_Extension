@@ -60,7 +60,7 @@ Designed as a high-contrast, low-noise financial instrument for traders who moni
 
 ## Affiliate Disclosure (Chrome Web Store Compliance)
 
-CryptoTick & Alert is free and open-source. The extension includes optional **exchange affiliate referral links** (for example, the `Trade on Binance ↗` / `Trade on OKX ↗` button and the Exchange Perks card in Settings).
+CryptoTick & Alert is free and open-source. The extension includes optional **exchange affiliate referral links** for **Binance**, **OKX**, and **Bybit** (for example, the footer trade shortcut button and the Exchange Perks card in Settings).
 
 - **User-Click Only**: Referral links open **only when you explicitly click** them. CryptoTick never injects cookies in the background, never intercepts or rewrites browser URLs, and never redirects your tabs.
 - **No Extra Cost**: Registering through these links helps support ongoing free maintenance of this open-source extension at no additional cost to you.

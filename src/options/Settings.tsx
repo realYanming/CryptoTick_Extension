@@ -1,14 +1,16 @@
 import '../index.css';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowClockwise,
   ArrowSquareOut,
+  BookmarkSimple,
   CaretDown,
   Check,
   Copy,
   Desktop,
   EyeSlash,
   GithubLogo,
+  MagnifyingGlass,
   Moon,
   Plus,
   SpeakerHigh,
@@ -16,11 +18,17 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { getEnabledAffiliates } from '../config/affiliates';
+import { fetchSpotSymbols } from '../services/marketApi';
 import { DEFAULT_SETTINGS, VOLATILITY_PRESETS } from '../utils/constants';
-import { formatTerminalPrice, resolveIsDark } from '../utils/format';
+import { formatCompactPrice, formatTerminalPrice, resolveIsDark } from '../utils/format';
 import { normalizeSettings, storage } from '../utils/storage';
 import { createTranslator } from '../utils/translations';
-import type { CryptoTickSettings, PriceAlert, ThemeMode } from '../types/cryptotick';
+import type {
+  CryptoTickSettings,
+  MarketSymbolInfo,
+  PriceAlert,
+  ThemeMode,
+} from '../types/cryptotick';
 import okxQr from '../assets/qr_okx.png';
 import binanceQr from '../assets/qr_binance.png';
 import logoOkx from '../assets/logo_okx.png';
@@ -30,6 +38,12 @@ const Settings: React.FC = () => {
   const [settings, setSettings] = useState<CryptoTickSettings>(DEFAULT_SETTINGS);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [newWatchSymbol, setNewWatchSymbol] = useState('');
+  const [spotSymbols, setSpotSymbols] = useState<MarketSymbolInfo[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [watchNotice, setWatchNotice] = useState<string | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const watchNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [alertAsset, setAlertAsset] = useState('BTC');
   const [alertCondition, setAlertCondition] = useState<'above' | 'below'>('above');
   const [alertPriceInput, setAlertPriceInput] = useState('');
@@ -89,6 +103,60 @@ const Settings: React.FC = () => {
   const t = useMemo(() => createTranslator(settings.language), [settings.language]);
   const affiliates = useMemo(() => getEnabledAffiliates(), []);
 
+  // Load cached full spot symbol list for autocomplete search
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const list = await fetchSpotSymbols(settings.exchange);
+      if (!cancelled) setSpotSymbols(list);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.exchange]);
+
+  // Close autocomplete dropdown on outside click
+  useEffect(() => {
+    const handlePointerDown = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, []);
+
+  const flashWatchNotice = useCallback((msg: string) => {
+    setWatchNotice(msg);
+    if (watchNoticeTimerRef.current) clearTimeout(watchNoticeTimerRef.current);
+    watchNoticeTimerRef.current = setTimeout(() => setWatchNotice(null), 2000);
+  }, []);
+
+  const watchlistSet = useMemo(
+    () => new Set(settings.watchlist.map((s) => s.toUpperCase())),
+    [settings.watchlist],
+  );
+
+  const filteredCandidates = useMemo(() => {
+    const q = newWatchSymbol.trim().toUpperCase().replace(/USDT$/i, '');
+    if (!q) {
+      return spotSymbols.filter((item) => !watchlistSet.has(item.symbol)).slice(0, 8);
+    }
+    const exact: MarketSymbolInfo[] = [];
+    const prefix: MarketSymbolInfo[] = [];
+    const includes: MarketSymbolInfo[] = [];
+    for (const item of spotSymbols) {
+      if (item.symbol === q) exact.push(item);
+      else if (item.symbol.startsWith(q)) prefix.push(item);
+      else if (item.symbol.includes(q) || item.pair.includes(q)) includes.push(item);
+    }
+    return [...exact, ...prefix, ...includes].slice(0, 8);
+  }, [spotSymbols, newWatchSymbol, watchlistSet]);
+
+  useEffect(() => {
+    setHighlightIdx(0);
+  }, [newWatchSymbol]);
+
   const copyText = async (value: string, key: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -99,14 +167,61 @@ const Settings: React.FC = () => {
     }
   };
 
+  const addWatchlistSymbol = (rawSymbol: string, alsoSetBadge = false) => {
+    const sym = rawSymbol.trim().toUpperCase().replace(/USDT$/i, '').replace(/[^A-Z0-9]/g, '');
+    if (!sym) return;
+
+    const alreadyExists = settings.watchlist.includes(sym);
+    if (alreadyExists) {
+      if (alsoSetBadge) {
+        patchSettings({ badgeAsset: sym });
+        flashWatchNotice(`${sym} → ${t('badgeLabel')}`);
+      } else {
+        flashWatchNotice(`${sym} · ${t('alreadyInWatchlist')}`);
+      }
+      setNewWatchSymbol('');
+      setSearchOpen(false);
+      return;
+    }
+
+    const patch: Partial<CryptoTickSettings> = {
+      watchlist: [...settings.watchlist, sym],
+    };
+    if (alsoSetBadge) {
+      patch.badgeAsset = sym;
+    }
+    patchSettings(patch);
+    flashWatchNotice(alsoSetBadge ? `${sym} → ${t('badgeLabel')}` : `${sym} · ${t('addedToWatchlist')}`);
+    setNewWatchSymbol('');
+    setSearchOpen(false);
+  };
+
   const handleAddWatchlist = (e: React.FormEvent) => {
     e.preventDefault();
-    const sym = newWatchSymbol.trim().toUpperCase().replace(/USDT$/i, '').replace(/[^A-Z0-9]/g, '');
-    if (!sym) return;
-    if (!settings.watchlist.includes(sym)) {
-      patchSettings({ watchlist: [...settings.watchlist, sym] });
+    if (searchOpen && filteredCandidates.length > 0 && newWatchSymbol.trim()) {
+      const picked = filteredCandidates[highlightIdx];
+      if (picked) {
+        addWatchlistSymbol(picked.symbol, false);
+        return;
+      }
     }
-    setNewWatchSymbol('');
+    addWatchlistSymbol(newWatchSymbol, false);
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!searchOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      setSearchOpen(true);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightIdx((prev) => Math.min(prev + 1, Math.max(0, filteredCandidates.length - 1)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightIdx((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Escape') {
+      setSearchOpen(false);
+    }
   };
 
   const handleRemoveWatchlist = (sym: string) => {
@@ -162,7 +277,7 @@ const Settings: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--ct-canvas)] text-[var(--ct-text)] py-8 px-4 flex justify-center">
-      <div className="w-full max-w-2xl space-y-6">
+      <div className="w-full max-w-[720px] space-y-6">
         {/* Header Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[var(--ct-border)]">
           <div>
@@ -228,7 +343,8 @@ const Settings: React.FC = () => {
             {t('dataSource')}
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Clean 2-column top row: Exchange + Fallback Polling Interval */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--ct-text-secondary)]">
                 {t('exchange')}
@@ -241,31 +357,6 @@ const Settings: React.FC = () => {
                 >
                   <option value="binance">Binance</option>
                   <option value="okx">OKX</option>
-                </select>
-                <CaretDown
-                  size={12}
-                  weight="bold"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ct-text-secondary)]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--ct-text-secondary)]">
-                {t('badgeAsset')}
-              </label>
-              <div className="relative">
-                <select
-                  value={settings.badgeAsset}
-                  onChange={(e) => patchSettings({ badgeAsset: e.target.value })}
-                  className="w-full h-9 appearance-none pl-3 pr-9 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-medium text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
-                >
-                  {allSelectableAssets.map((sym) => (
-                    <option key={sym} value={sym}>
-                      {sym} / USDT
-                    </option>
-                  ))}
                 </select>
                 <CaretDown
                   size={12}
@@ -292,46 +383,188 @@ const Settings: React.FC = () => {
             </div>
           </div>
 
-          {/* Watchlist Pills */}
-          <div className="pt-3 border-t border-[var(--ct-border)] space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {settings.watchlist.map((sym) => (
-                <span
-                  key={sym}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs ct-mono font-semibold bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-[var(--ct-text)]"
-                >
-                  {sym}
-                  {settings.watchlist.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveWatchlist(sym)}
-                      aria-label={`Remove ${sym}`}
-                      className="text-[var(--ct-text-muted)] hover:text-[var(--ct-red)] cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  )}
-                </span>
-              ))}
+          <p className="text-[11px] text-[var(--ct-text-muted)] -mt-1">{t('backupWarning')}</p>
+
+          {/* Unified Watchlist Chips + Click-to-Set Toolbar Badge */}
+          <div className="pt-3.5 border-t border-[var(--ct-border)] space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--ct-text)]">
+                {t('watchlistAndBadge')}
+              </span>
+              <span className="text-[11px] text-[var(--ct-text-muted)]">
+                {t('watchlistBadgeHint')}
+              </span>
             </div>
 
-            <form onSubmit={handleAddWatchlist} className="flex items-center gap-2 max-w-xs">
-              <input
-                type="text"
-                value={newWatchSymbol}
-                onChange={(e) => setNewWatchSymbol(e.target.value)}
-                placeholder="e.g. SUI, LINK, PEPE"
-                className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono text-[var(--ct-text)] placeholder:text-[var(--ct-text-muted)] focus:outline-none focus:border-[var(--ct-focus)]"
-              />
-              <button
-                type="submit"
-                className="h-8 px-3 rounded-lg text-xs font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 flex items-center gap-1 cursor-pointer"
-              >
-                <Plus size={12} weight="bold" />
-                <span>{t('addToWatchlist')}</span>
-              </button>
-            </form>
-            <p className="text-[11px] text-[var(--ct-text-muted)]">{t('backupWarning')}</p>
+            <div className="flex flex-wrap items-center gap-2" data-ct-watchlist-chips="true">
+              {settings.watchlist.map((sym) => {
+                const isBadge = sym.toUpperCase() === settings.badgeAsset.toUpperCase();
+                return (
+                  <div
+                    key={sym}
+                    role="button"
+                    tabIndex={0}
+                    data-ct-chip={sym}
+                    data-ct-badge-active={isBadge ? 'true' : 'false'}
+                    onClick={() => patchSettings({ badgeAsset: sym })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        patchSettings({ badgeAsset: sym });
+                      }
+                    }}
+                    title={isBadge ? `${sym} · ${t('badgeLabel')}` : t('setAsBadge')}
+                    className={`inline-flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-md text-xs ct-mono font-semibold border transition-colors cursor-pointer select-none ${
+                      isBadge
+                        ? 'bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] border-transparent'
+                        : 'bg-[var(--ct-surface-2)] text-[var(--ct-text)] border-[var(--ct-border)] hover:border-[var(--ct-border-strong)]'
+                    }`}
+                  >
+                    <BookmarkSimple
+                      size={11}
+                      weight={isBadge ? 'fill' : 'regular'}
+                      className={isBadge ? 'opacity-100' : 'opacity-45'}
+                    />
+                    <span>{sym}</span>
+                    {isBadge && (
+                      <span className="text-[9px] uppercase tracking-wider opacity-80 font-sans">
+                        {t('badgeLabel')}
+                      </span>
+                    )}
+                    {settings.watchlist.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveWatchlist(sym);
+                        }}
+                        aria-label={`Remove ${sym}`}
+                        className={`ml-0.5 leading-none px-0.5 rounded cursor-pointer transition-colors ${
+                          isBadge
+                            ? 'opacity-70 hover:opacity-100'
+                            : 'text-[var(--ct-text-muted)] hover:text-[var(--ct-red)]'
+                        }`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Full-symbol Autocomplete Search & Add */}
+            <div ref={searchBoxRef} className="relative max-w-md">
+              <form onSubmit={handleAddWatchlist} className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <MagnifyingGlass
+                    size={13}
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ct-text-muted)]"
+                  />
+                  <input
+                    type="text"
+                    value={newWatchSymbol}
+                    onFocus={() => setSearchOpen(true)}
+                    onChange={(e) => {
+                      setNewWatchSymbol(e.target.value);
+                      setSearchOpen(true);
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder={t('watchlistSearchPlaceholder')}
+                    data-ct-watchlist-search="true"
+                    className="w-full h-9 pl-8 pr-3 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono text-[var(--ct-text)] placeholder:text-[var(--ct-text-muted)] focus:outline-none focus:border-[var(--ct-focus)]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="h-9 px-3 rounded-lg text-xs font-semibold bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Plus size={12} weight="bold" />
+                  <span>{t('addToWatchlist')}</span>
+                </button>
+              </form>
+
+              {/* Autocomplete Candidates Popover */}
+              {searchOpen && filteredCandidates.length > 0 && (
+                <div
+                  data-ct-watchlist-dropdown="true"
+                  className="absolute left-0 right-0 mt-1.5 z-30 rounded-lg border border-[var(--ct-border-strong)] bg-[var(--ct-surface)] shadow-lg overflow-hidden divide-y divide-[var(--ct-border)]/70 max-h-60 overflow-y-auto ct-scroll"
+                >
+                  {filteredCandidates.map((item, idx) => {
+                    const exists = watchlistSet.has(item.symbol);
+                    const active = idx === highlightIdx;
+                    return (
+                      <div
+                        key={item.pair}
+                        onMouseEnter={() => setHighlightIdx(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          addWatchlistSymbol(item.symbol, false);
+                        }}
+                        className={`px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
+                          active ? 'bg-[var(--ct-surface-2)]' : 'hover:bg-[var(--ct-surface-2)]/60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="ct-mono font-bold text-[var(--ct-text)]">
+                            {item.symbol}
+                          </span>
+                          <span className="ct-mono text-[10px] text-[var(--ct-text-muted)]">
+                            /USDT
+                          </span>
+                          {item.lastPrice > 0 && (
+                            <span className="ct-mono text-[10.5px] text-[var(--ct-text-secondary)]">
+                              ${formatCompactPrice(item.lastPrice)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {exists ? (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-[var(--ct-text-muted)]">
+                              {t('alreadyInWatchlist')}
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  addWatchlistSymbol(item.symbol, false);
+                                }}
+                                className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--ct-surface)] border border-[var(--ct-border)] hover:border-[var(--ct-border-strong)] text-[var(--ct-text)] cursor-pointer transition-colors"
+                              >
+                                + {t('addToWatchlist')}
+                              </button>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  addWatchlistSymbol(item.symbol, true);
+                                }}
+                                title={t('addAndSetBadge')}
+                                className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--ct-surface)] border border-[var(--ct-border)] hover:border-[var(--ct-border-strong)] text-[var(--ct-text-secondary)] hover:text-[var(--ct-text)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                              >
+                                <BookmarkSimple size={10} weight="fill" />
+                                <span>{t('badgeLabel')}</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {watchNotice && (
+                <p className="mt-1.5 text-[11px] ct-mono text-[var(--ct-text-secondary)]">
+                  {watchNotice}
+                </p>
+              )}
+            </div>
           </div>
         </section>
 
@@ -723,43 +956,50 @@ const Settings: React.FC = () => {
               {t('affiliateDisclosure')}
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              data-ct-affiliate-grid="true"
+              className={`grid grid-cols-1 gap-3 ${
+                affiliates.length >= 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2'
+              }`}
+            >
               {affiliates.map((item) => {
                 const isCopied = copiedKey === `aff_${item.id}`;
                 return (
                   <div
                     key={item.id}
-                    className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-2)]/40 p-3.5 flex flex-col justify-between gap-3"
+                    className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-2)]/40 p-3.5 flex flex-col justify-between gap-3 h-full"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-[var(--ct-text)]">{item.name}</span>
-                        <span className="text-[10px] ct-mono text-[var(--ct-text-muted)]">
+                        <span className="text-[9.5px] ct-mono uppercase px-1.5 py-0.5 rounded bg-[var(--ct-surface)] border border-[var(--ct-border)] text-[var(--ct-text-muted)]">
                           {item.disclosureTag}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[var(--ct-text-secondary)] mt-1">
+                      <p className="text-[11px] leading-snug text-[var(--ct-text-secondary)] mt-1.5">
                         {settings.language === 'zh' ? item.benefitZh : item.benefitEn}
                       </p>
                     </div>
 
                     <div className="space-y-2">
                       {item.referralCode && (
-                        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-[var(--ct-surface)] border border-[var(--ct-border)] text-xs">
-                          <span className="text-[10px] text-[var(--ct-text-muted)] shrink-0">
+                        <div className="px-2.5 py-1.5 rounded-md bg-[var(--ct-surface)] border border-[var(--ct-border)] space-y-1">
+                          <div className="text-[9.5px] uppercase tracking-wider text-[var(--ct-text-muted)]">
                             {t('inviteCode')}
-                          </span>
-                          <span className="ct-mono font-semibold text-[var(--ct-text)] truncate select-all">
-                            {item.referralCode}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => void copyText(item.referralCode, `aff_${item.id}`)}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)] text-[var(--ct-text)] shrink-0 cursor-pointer transition-colors"
-                          >
-                            {isCopied ? <Check size={11} weight="bold" /> : <Copy size={11} />}
-                            <span>{isCopied ? t('copied') : t('copy')}</span>
-                          </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="ct-mono text-[11px] font-semibold text-[var(--ct-text)] select-all truncate">
+                              {item.referralCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void copyText(item.referralCode, `aff_${item.id}`)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--ct-surface-2)] hover:bg-[var(--ct-border)] text-[var(--ct-text)] shrink-0 cursor-pointer transition-colors"
+                            >
+                              {isCopied ? <Check size={10} weight="bold" /> : <Copy size={10} />}
+                              <span>{isCopied ? t('copied') : t('copy')}</span>
+                            </button>
+                          </div>
                         </div>
                       )}
 
@@ -767,12 +1007,10 @@ const Settings: React.FC = () => {
                         href={item.referralUrl}
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        className="w-full h-8 px-3 rounded-md bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-opacity"
+                        className="w-full h-8 px-2.5 rounded-md bg-[var(--ct-accent)] text-[var(--ct-accent-fg)] hover:opacity-90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity"
                       >
-                        <span>
-                          {t('openExchange')} ({item.name})
-                        </span>
-                        <ArrowSquareOut size={13} weight="bold" />
+                        <span>{t('openExchange')}</span>
+                        <ArrowSquareOut size={12} weight="bold" />
                       </a>
                     </div>
                   </div>

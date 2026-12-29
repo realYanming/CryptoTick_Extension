@@ -34,7 +34,7 @@ No proxy or intermediary server is used.
 
 ## 4. Affiliate Links Disclosure
 
-CryptoTick & Alert includes optional exchange affiliate referral links (such as the `Trade on Binance` / `Trade on OKX` button in the terminal footer and the Exchange Perks card in Settings) to help support ongoing free maintenance of this open-source extension at no extra cost to users.
+CryptoTick & Alert includes optional exchange affiliate referral links for Binance, OKX, and Bybit (such as the footer shortcut in the terminal and the Exchange Perks card in Settings) to help support ongoing free maintenance of this open-source extension at no extra cost to users.
 
 * **Explicit User Action Only**: Affiliate links are opened strictly when you actively click them.
 * **No Background Modification**: The extension never injects affiliate cookies, never intercepts network requests, and never modifies or redirects URLs on websites you visit.

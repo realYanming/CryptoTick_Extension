@@ -52,11 +52,12 @@ export const AFFILIATE_EXCHANGES: Record<AffiliateExchangeId, AffiliateConfig> =
     id: 'bybit',
     name: 'Bybit',
     shortName: 'BYB',
-    enabled: false,
-    referralCode: '',
-    referralUrl: '',
-    benefitEn: 'Official referral invite · Trading perks',
-    benefitZh: '官方返佣邀请 · 注册享交易优惠',
+    enabled: true,
+    referralCode: '9YVKZAK',
+    referralUrl:
+      'https://www.bybitglobal.com/invite?ref=9YVKZAK&medium=referral&utm_campaign=evergreen',
+    benefitEn: 'Official referral invite · Spot & Derivatives perks',
+    benefitZh: '官方返佣邀请 · 注册享现货与合约交易优惠',
     disclosureTag: 'Affiliate',
   },
   bitget: {
