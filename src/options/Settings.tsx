@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowClockwise,
   ArrowSquareOut,
+  CaretDown,
   Check,
   Copy,
   Desktop,
@@ -232,31 +233,47 @@ const Settings: React.FC = () => {
               <label className="block text-xs font-medium text-[var(--ct-text-secondary)]">
                 {t('exchange')}
               </label>
-              <select
-                value={settings.exchange}
-                onChange={(e) => patchSettings({ exchange: e.target.value as 'binance' | 'okx' })}
-                className="w-full h-9 px-3 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs font-medium text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
-              >
-                <option value="binance">Binance</option>
-                <option value="okx">OKX</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={settings.exchange}
+                  onChange={(e) => patchSettings({ exchange: e.target.value as 'binance' | 'okx' })}
+                  className="w-full h-9 appearance-none pl-3 pr-9 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs font-medium text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
+                >
+                  <option value="binance">Binance</option>
+                  <option value="okx">OKX</option>
+                </select>
+                <CaretDown
+                  size={12}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ct-text-secondary)]"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--ct-text-secondary)]">
                 {t('badgeAsset')}
               </label>
-              <select
-                value={settings.badgeAsset}
-                onChange={(e) => patchSettings({ badgeAsset: e.target.value })}
-                className="w-full h-9 px-3 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-medium text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
-              >
-                {allSelectableAssets.map((sym) => (
-                  <option key={sym} value={sym}>
-                    {sym} / USDT
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={settings.badgeAsset}
+                  onChange={(e) => patchSettings({ badgeAsset: e.target.value })}
+                  className="w-full h-9 appearance-none pl-3 pr-9 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-medium text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
+                >
+                  {allSelectableAssets.map((sym) => (
+                    <option key={sym} value={sym}>
+                      {sym} / USDT
+                    </option>
+                  ))}
+                </select>
+                <CaretDown
+                  size={12}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ct-text-secondary)]"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -409,17 +426,25 @@ const Settings: React.FC = () => {
             </div>
 
             <form onSubmit={handleAddPriceAlert} className="flex flex-wrap items-center gap-2">
-              <select
-                value={alertAsset}
-                onChange={(e) => setAlertAsset(e.target.value)}
-                className="h-9 px-2.5 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-semibold text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)]"
-              >
-                {allSelectableAssets.map((sym) => (
-                  <option key={sym} value={sym}>
-                    {sym}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={alertAsset}
+                  onChange={(e) => setAlertAsset(e.target.value)}
+                  className="h-9 appearance-none pl-3 pr-8 rounded-lg bg-[var(--ct-surface-2)] border border-[var(--ct-border)] text-xs ct-mono font-semibold text-[var(--ct-text)] focus:outline-none focus:border-[var(--ct-focus)] cursor-pointer"
+                >
+                  {allSelectableAssets.map((sym) => (
+                    <option key={sym} value={sym}>
+                      {sym}
+                    </option>
+                  ))}
+                </select>
+                <CaretDown
+                  size={12}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ct-text-secondary)]"
+                />
+              </div>
 
               <div className="flex rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-2)] p-0.5">
                 {(['above', 'below'] as const).map((cond) => (
